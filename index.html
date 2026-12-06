@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f1ef">
+<title>Rocky Pot Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Serif+Display&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Rocky Pot, the traditional — warm, proud, premium home cooking
+   IDEA: the menu page itself; tap a dish and its order card opens like a waiter taking your preferences
+   PICTURE: the hero bowl photo with garnish floating round it; bowls perched on the dish cards
+   COLOUR and TYPE: soft stone frame, ink text, one pepper-red accent; DM Serif Display + Poppins
+   LAYOUT: header, hero (questions left, bowl right), dish strip; dish pop-up splits photo / questions */
+:root{color-scheme:light dark;--page:light-dark(#e4e2df,#0f0f0e);--frame:light-dark(#f2f1ef,#1a1918);--card:light-dark(#fbfaf9,#242320);--ink:light-dark(#1b1a18,#f2efea);--mute:light-dark(#76716b,#aaa49c);--line:light-dark(#e2dfdb,#33312d);--red:#c8282b;--glow:#c8321a;--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 Poppins,system-ui,sans-serif;overflow-x:clip;padding:clamp(0px,2.4vw,28px)}
+body.lock{overflow:hidden}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+
+<style>
+.frame{max-width:1240px;margin:auto;min-height:calc(100dvh - 2*clamp(0px,2.4vw,28px));display:flex;flex-direction:column;background:var(--frame);border-radius:clamp(0px,2.4vw,30px);box-shadow:0 30px 60px rgba(0,0,0,.08);overflow:hidden}
+header{display:flex;align-items:center;gap:20px;padding:20px clamp(18px,4vw,56px)}
+.logo{line-height:1;white-space:nowrap}
+.logo b{display:block;font:400 28px "DM Serif Display",serif}
+.logo b span{color:var(--red)}
+.logo small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;justify-content:center}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:none;border:0;background:none;padding:8px 10px;min-height:40px;font-weight:500;font-size:14px;cursor:pointer;color:var(--ink);border-radius:10px}
+.nav button.on{color:var(--red);font-weight:600}
+.nav button.skip{color:var(--mute);text-decoration:line-through}
+.pill{border:0;border-radius:99px;padding:11px 24px;min-height:46px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.pill.red{background:var(--red);color:#fff;box-shadow:0 10px 20px rgba(200,40,43,.25)}
+.pill.soft{background:var(--card);color:var(--ink);box-shadow:0 6px 16px rgba(0,0,0,.06)}
+.pill.wa{background:#1f9d55;color:#fff}
+@media(max-width:900px){header{flex-wrap:wrap}.nav{order:3;flex-basis:100%;justify-content:flex-start}}
+</style>
+<header>
+  <div class="logo"><b>Rocky <span>Pot</span></b><small>The Traditional</small></div>
+  <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <button type="button" class="pill red" id="toReview">Review order <span id="est"></span></button>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;padding:8px clamp(18px,4vw,56px) 24px}
+.kick{color:var(--red);font-weight:600;font-size:14px;margin:0 0 8px}
+.hero h1{font-size:clamp(36px,5vw,60px)}
+.sub{color:var(--mute);margin:10px 0 0;max-width:44ch}
+.dots{display:flex;gap:6px;margin:20px 0 4px}
+.dots i{height:4px;flex:1;max-width:36px;border-radius:9px;background:var(--line);transition:background .3s}
+.dots i.on{background:var(--red)}
+.track{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;transition:height .3s;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;margin:0 -6px}
+.track::-webkit-scrollbar{display:none}
+.card{flex:0 0 100%;scroll-snap-align:start;padding:14px 6px 6px;min-height:210px}
+.card h2{font-size:clamp(22px,2.3vw,28px);margin-bottom:4px}
+.help{color:var(--mute);margin:0 0 12px;font-size:14px;max-width:50ch}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:0;background:var(--card);border-radius:99px;padding:10px 18px;min-height:46px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.05);transition:transform .12s,background .2s;text-align:left}
+.opt:hover{transform:translateY(-1px)}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--frame)}
+.opt svg{height:18px;width:auto;flex:none}
+.fields{display:grid;gap:12px;max-width:480px}
+.fields label{font-weight:600;display:block;margin-bottom:4px;font-size:14px}
+.fields input,.fields textarea{width:100%;min-height:48px;padding:11px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.fields textarea{min-height:90px;resize:vertical}
+.req{color:var(--red)}
+.qty{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.stepper{display:inline-flex;align-items:center;background:var(--card);border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.05)}
+.stepper button{width:52px;height:56px;border:0;background:none;font-size:24px;cursor:pointer}
+.stepper input{width:80px;border:0;text-align:center;font:400 30px "DM Serif Display",serif;background:transparent;min-height:56px}
+.big{font:400 clamp(52px,7vw,76px)/1 "DM Serif Display",serif;color:var(--red)}
+input[type=range]{width:100%;max-width:480px;accent-color:var(--red);height:34px}
+.sum{white-space:pre-wrap;background:var(--card);border-radius:18px;padding:16px;font-size:14px;max-height:300px;overflow:auto}
+.miss{color:var(--red);font-weight:600;margin:0 0 10px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.err{color:var(--red);font-weight:600;font-size:14px}
+.note{font-size:13px;color:var(--mute)}
+.picks{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:8px;max-width:520px}
+.picks li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;background:var(--card);border-radius:14px;padding:10px 14px;font-size:14px}
+.picks li span{color:var(--mute)}
+.pkgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:640px}
+.pk{border:2px solid transparent;background:var(--card);border-radius:20px;padding:14px 16px;text-align:left;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:2px;transition:transform .15s,border-color .2s}
+.pk:hover{transform:translateY(-2px)}
+.pk[aria-pressed=true]{border-color:var(--red)}
+.pk b{font:400 22px/1.1 "DM Serif Display",serif}
+.pk .pr{font:400 30px/1 "DM Serif Display",serif;color:var(--red);margin:6px 0 4px;white-space:nowrap}
+.pk small{color:var(--mute);font-size:13px}
+.minis{display:flex;gap:4px;margin-top:8px}
+.minis i{position:relative;width:34px;height:34px;flex:none}
+.minis img{width:100%;height:100%;border-radius:50%;display:block}
+.minis em{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:var(--frame);font:600 10px/1 Poppins,sans-serif;font-style:normal;padding:3px 4px;border-radius:6px}
+.custom{margin-top:12px;max-width:260px}
+.est{font-size:13px;color:var(--mute);margin-top:10px}
+.est b{color:var(--ink)}
+.info{background:var(--frame);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:10px}
+.info b{color:var(--red)}
+
+.show{position:relative;aspect-ratio:1;max-width:480px;width:100%;justify-self:center}
+.show::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 68%);opacity:.22;transition:background .8s}
+.bowl{position:absolute;inset:6%;border:0;padding:0;background:none;border-radius:50%;cursor:default}
+.bowl.tap{cursor:pointer}
+.bowl.in{animation:spinIn .9s cubic-bezier(.3,.7,.2,1)}
+@keyframes spinIn{from{transform:rotate(-120deg) scale(.75);opacity:0}}
+.bowl svg,.bowl img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;filter:drop-shadow(0 26px 30px rgba(0,0,0,.28));transition:transform .3s}
+.bowl.tap:hover img{transform:scale(1.03)}
+.gar{position:absolute;width:13%;animation:float 6s ease-in-out infinite;filter:drop-shadow(0 10px 10px rgba(0,0,0,.18));pointer-events:none}
+.gar:nth-of-type(2){animation-delay:-2s}.gar:nth-of-type(3){animation-delay:-4s}
+@keyframes float{50%{transform:translateY(-10px) rotate(8deg)}}
+.badge{position:absolute;left:2%;top:10%;background:var(--card);border-radius:14px;padding:8px 14px;box-shadow:0 10px 24px rgba(0,0,0,.1);font-size:13px;line-height:1.3;max-width:180px;pointer-events:none}
+.badge b{display:block;font-size:16px}
+.badge span{color:var(--red);font-weight:600}
+.tapme{position:absolute;right:6%;bottom:6%;background:var(--red);color:#fff;border-radius:99px;padding:8px 14px;font-weight:600;font-size:13px;box-shadow:0 10px 20px rgba(200,40,43,.3);pointer-events:none}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.show{order:-1;max-width:320px}}
+.inl{display:none}
+body.editing .inl{display:flex;flex-direction:column;background:var(--frame);border-radius:24px;animation:appear .35s ease}
+body.editing #kick,body.editing #title,body.editing #sub,body.editing #dots,body.editing .track,body.editing .ctl{display:none!important}
+.ihead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 56px 4px 0;position:relative}
+.ikick{margin:0;font-weight:600;font-size:13px;color:var(--red)}
+.ihead h2{margin:2px 0 4px;font-size:clamp(30px,3.6vw,46px);line-height:1.05}
+.isub{margin:0;color:var(--mute);font-size:14px}
+.inl .x{top:0;right:0}
+.inl .mtabs{flex:none;padding:14px 0 10px}.inl .ihead,.inl .mfoot{flex:none}
+.inl .mright{border-bottom:1.5px solid var(--line)}
+.inl .mbody{flex:none;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 0 16px;scrollbar-width:none;transition:height .3s}
+.inl .mbody::-webkit-scrollbar{display:none}
+.inl .grp{flex:0 0 100%;scroll-snap-align:start;padding:14px 2px 2px}
+.inl .mfoot #mStep{margin-left:0}.inl .mfoot .sp{flex:1}
+#mBack[hidden],#mStep[hidden]{display:none!important}
+@media(max-width:820px){.inl .mfoot{gap:8px}.inl .mfoot .sp{display:none}.inl .mfoot #mStep{flex:1;justify-content:center}.inl .mfoot #mAdd{flex:1 1 100%;justify-content:center;order:5}.inl .mfoot .merr{flex-basis:100%;order:4}}
+.inl .mfoot{padding:14px 0 0;border:0;background:none;justify-content:flex-start}
+.dpic{position:absolute;inset:6%;z-index:2;display:none}
+.dpic img{width:100%;height:100%;object-fit:cover;border-radius:50%;filter:drop-shadow(0 26px 30px rgba(0,0,0,.3));animation:spinIn .9s cubic-bezier(.3,.7,.2,1)}
+body.editing .dpic{display:block}
+body.editing .bowl,body.editing #gars,body.editing .badge,body.editing .tapme{visibility:hidden}
+body.editing .show{display:block!important}
+@media(max-width:820px){.ihead h2{font-size:30px}}
+</style>
+<section class="hero">
+  <div>
+    <p class="kick" id="kick"></p>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="dots" id="dots"></div>
+    <form class="track" id="track" novalidate aria-live="polite"></form>
+    <div class="ctl"><button type="button" class="pill red" id="next">Next</button><button type="button" class="pill soft" id="prev">Back</button><span class="err" id="err" aria-live="polite"></span></div>
+    <div class="inl" id="inl" role="region" aria-labelledby="iTitle"><div class="ihead"><div><p class="ikick" id="ikick"></p><h2 id="iTitle"></h2><p class="isub" id="isub"></p></div></div></div>
+  </div>
+  <div class="show">
+    <div class="dpic" id="dpic" aria-hidden="true"></div>
+    <button type="button" class="bowl" id="bowl"></button>
+    <div id="gars"></div>
+    <div class="badge" id="badge"></div>
+    <div class="tapme" id="tapme" hidden>Tap to customise</div>
+  </div>
+</section>
+
+<style>
+.strip{position:relative;padding:60px clamp(18px,4vw,56px) 34px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:0 44px}
+.dc{position:relative;background:var(--card);border-radius:24px;padding:70px 16px 16px;text-align:left;border:2px solid transparent;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.06);transition:transform .2s,border-color .2s;width:100%;display:flex;flex-direction:column}
+.dc:hover{transform:translateY(-3px)}
+.dc.on{border-color:var(--red)}
+.dc .pic{position:absolute;left:50%;top:-56px;width:118px;height:118px;transform:translateX(-50%)}
+.dc .pic img{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.22))}
+.dc b{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.dc small{display:block;color:var(--mute);font-size:13px}
+.dc .st{display:block;margin-top:auto;padding-top:10px;font-weight:600;font-size:14px}
+.dc .st.yes{color:var(--ok)}.dc .st.no{color:var(--mute)}
+.dc .ic{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--frame);display:grid;place-items:center;font-weight:700}
+.dc .ic.yes{background:var(--ok);color:#fff}
+.arr{position:absolute;top:58%;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:18px;display:grid;place-items:center}
+.arr.l{left:clamp(10px,2vw,30px);background:var(--ink);color:var(--frame)}
+.arr.r{right:clamp(10px,2vw,30px);background:var(--red);color:#fff}
+@media(max-width:900px){.row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:62px 4px 8px;margin-top:-62px;scrollbar-width:none}.row::-webkit-scrollbar{display:none}.dc{flex:0 0 min(46%,220px);scroll-snap-align:start}.arr{display:none}}
+</style>
+<section class="strip" aria-label="Dishes on the menu">
+  <button type="button" class="arr l" id="dPrev" aria-label="Previous dish">←</button>
+  <div class="row" id="row"></div>
+  <button type="button" class="arr r" id="dNext" aria-label="Next dish">→</button>
+</section>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(18,14,10,.55);backdrop-filter:blur(6px);display:grid;place-items:center;padding:clamp(0px,3vw,32px)}
+.ov[hidden]{display:none}
+.dlg{position:relative;width:min(1040px,100%);height:min(760px,100%);background:var(--frame);border-radius:clamp(0px,2vw,28px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.35);animation:pop .35s cubic-bezier(.3,.7,.2,1)}
+@keyframes pop{from{transform:translateY(24px) scale(.97);opacity:0}}
+.mpic{grid-row:1/3;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:28px;color:#fff;background:#1b1a18;overflow:hidden}
+.mpic img{position:absolute;left:50%;top:44%;width:118%;max-width:none;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;filter:drop-shadow(0 30px 40px rgba(0,0,0,.5));animation:spinIn .9s cubic-bezier(.3,.7,.2,1)}
+.mpic::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.mpic>*:not(img){position:relative;z-index:1}
+.mpic small{font-weight:600;color:#ffb3a8}
+.mpic h2{font-size:clamp(30px,3.4vw,44px);margin:4px 0 6px}
+.mpic p{margin:0;opacity:.85;font-size:14px}
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:18px 72px 10px 24px;border-bottom:1.5px solid var(--line);scrollbar-width:none}
+.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{flex:none;border:0;background:var(--card);border-radius:99px;padding:7px 14px;min-height:38px;font-weight:600;font-size:13px;cursor:pointer}
+.mtabs button.on{background:var(--red);color:#fff}
+.mright{display:flex;flex-direction:column;min-height:0}
+.mbody{flex:1;overflow-y:auto;padding:6px 24px 24px;scroll-behavior:smooth}
+.grp{padding-top:18px}
+.grp>h3{font-size:24px;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.grp>h3 svg{width:26px;height:26px;flex:none}
+.grp>p{color:var(--mute);font-size:14px;margin:0 0 6px}
+.q{background:var(--card);border-radius:18px;padding:14px 16px;margin-top:10px}
+.q h4{margin:0 0 8px;font-size:15px;font-weight:600}
+.q .help{margin:-4px 0 10px;font-size:13px}
+.q .opt{background:var(--frame);box-shadow:none;min-height:42px;padding:8px 14px;font-size:15px}
+.q .opt[aria-pressed=true]{background:var(--ink);color:var(--frame)}
+.q .stepper{background:var(--frame);box-shadow:none}
+.q textarea{width:100%;min-height:80px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--frame);resize:vertical}
+.mfoot{grid-column:2;display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:14px 24px;border-top:1.5px solid var(--line);background:var(--frame);flex-wrap:wrap}
+.mfoot .note{margin-right:auto}
+.x{position:absolute;top:14px;right:14px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:22px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+@media(max-width:820px){.dlg{grid-template-columns:1fr;grid-template-rows:200px minmax(0,1fr) auto;height:100%}.mpic{grid-row:1;padding:18px}.mpic img{width:300px;top:60%;left:72%}.mpic h2{font-size:28px}.mfoot{grid-column:1}.mfoot .note{display:none}}
+</style>
+<div class="ov" id="ov" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="mpic" id="mpic"></div>
+    <div class="mright">
+      <nav class="mtabs" id="mtabs" aria-label="Dish sections"></nav>
+      <div class="mbody" id="mbody"></div>
+    </div>
+    <div class="mfoot"><button type="button" class="pill soft" id="mBack" hidden>Back</button><button type="button" class="pill soft" id="mStep">Next</button><span class="sp"></span><span class="merr" id="merr" aria-live="polite"></span><button type="button" class="pill soft" id="mMore" hidden>Add another</button><button type="button" class="pill red" id="mAdd">Add to tray</button></div>
+    <button type="button" class="x" id="mClose" aria-label="Close">×</button>
+  </div>
+</div>
+
+<style>
+/* phone-first refinements */
+@media (hover:none){.opt:hover,.pk:hover,.dc:hover{transform:none}}
+@media(max-width:640px){
+ body{padding:0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .frame{border-radius:0;box-shadow:none;min-height:100dvh}
+ header{position:sticky;top:0;z-index:6;background:var(--frame);padding:12px 16px 4px;gap:10px;box-shadow:0 6px 14px rgba(0,0,0,.04)}
+ .logo b{font-size:23px}.logo small{font-size:11px}
+ #toReview{margin-left:auto;padding:9px 16px;min-height:42px;font-size:13px}
+ .nav{gap:6px;padding:6px 0 8px}
+ .nav button{background:var(--card);border-radius:99px;padding:6px 14px;min-height:38px;font-size:13px}
+ .nav button.on{background:var(--red);color:#fff}
+ .hero{padding:6px 16px 8px;gap:6px}
+ .show{max-width:230px;margin-top:4px}
+ .gar{width:15%}
+ .badge{top:2%;left:-6%;padding:6px 10px;font-size:12px}.badge b{font-size:14px}
+ .tapme{right:-4%;bottom:2%;font-size:12px;padding:6px 12px}
+ .kick{margin:4px 0 4px}
+ .hero h1{font-size:34px}
+ .sub{font-size:14px;margin-top:6px}
+ .dots{margin-top:14px}
+ .card{min-height:0;padding:12px 6px 10px}
+ .card h2{font-size:23px}
+ .opt{padding:10px 16px;font-size:15px}
+ .ctl{position:fixed;left:0;right:0;bottom:0;z-index:7;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--frame);box-shadow:0 -8px 24px rgba(0,0,0,.08);display:grid;grid-template-columns:auto 1fr;gap:10px}
+ .ctl #next{grid-column:2;grid-row:1;justify-content:center}
+ .ctl #prev{grid-column:1;grid-row:1}
+ .ctl .err{grid-column:1/-1;grid-row:2;text-align:center}
+ .ctl .err:empty{display:none}
+ .pkgs{grid-template-columns:1fr}
+ .pk{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:12px 14px}
+ .pk b{font-size:20px}
+ .pk .pr{grid-column:2;grid-row:1/3;align-self:center;font-size:28px;margin:0}
+ .pk small{grid-column:1}
+ .pk .minis{grid-column:1/-1}
+ .picks li{grid-template-columns:1fr;gap:0}
+ .strip{padding:56px 0 20px}
+ .row{padding:62px 16px 8px;gap:12px}
+ .dc{flex:0 0 64%;padding:62px 14px 14px}
+ .dc .pic{width:100px;height:100px;top:-50px}
+ .sum{max-height:none}
+ .acts .pill{flex:1;justify-content:center}
+ .ov{padding:0}
+ .dlg{border-radius:0;width:100%}
+ .mpic h2{font-size:26px}
+ .mfoot{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+ .mfoot .pill{flex:1;justify-content:center;padding:11px 12px}
+ .mbody{padding:4px 16px 20px}
+ .mtabs{padding:12px 64px 8px 16px}
+ .q{padding:12px 14px}
+ .x{top:10px;right:10px}
+}
+</style>
+<style>
+/* added steps */
+.mpic img{height:auto!important;object-fit:cover}
+.merr{margin-right:auto;color:var(--red);font-weight:600;font-size:14px}
+.cnt{font-size:15px;margin-bottom:10px}.cnt b{font:400 30px "DM Serif Display",serif;color:var(--red);margin-right:6px}
+.fills{display:grid;gap:10px;max-width:560px}
+.fr{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:8px 10px;box-shadow:0 4px 12px rgba(0,0,0,.05)}
+.fr img{width:56px;height:56px;border-radius:50%;object-fit:cover;display:block}
+.fr b{display:block;font-weight:600;font-size:15px;line-height:1.3}.fr small{color:var(--mute);font-size:13px}
+.fr .stepper button{width:44px;height:46px;font-size:22px}.fr .stepper input{width:44px;font-size:24px;min-height:46px}
+.fr .stepper button:disabled{opacity:.3;cursor:default}
+.lnk{border:0;background:none;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;padding:10px 0 0;min-height:40px}
+.info.warn{background:#fff4e0;color:#6b4a06}
+.rcpt{position:relative;background:var(--card);border-radius:22px;padding:22px 22px 18px;max-width:520px;border-top:6px solid var(--red);box-shadow:0 14px 30px rgba(0,0,0,.06);margin-bottom:6px}
+.rc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.rc-logo{font:400 26px "DM Serif Display",serif}.rc-logo i{font-style:normal;color:var(--red)}.rc-head small{color:var(--mute);font-size:12px}
+.rc-kick{margin:14px 0 0;font:600 11px Poppins,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.rc-no{margin:2px 0 0;font:400 34px/1.1 "DM Serif Display",serif;color:var(--red);letter-spacing:.03em}
+.rc-date{margin:4px 0 10px;font-size:13px;color:var(--mute)}.rc-date b{color:#8a6510;font-weight:600}
+.rc-pot{margin:0 0 6px;font-weight:600;font-size:14px}
+.rc-items{list-style:none;margin:0;padding:10px 0;border-top:2px dashed var(--line);border-bottom:2px dashed var(--line);display:grid;gap:10px}
+.rc-items li{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.rc-items b{font-weight:600;font-size:15px}.rc-items small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.rc-items span{flex:none;font:400 20px "DM Serif Display",serif;white-space:nowrap}.rc-items em{font-style:normal;margin-left:4px}
+.rc-total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 6px}.rc-total span{font-size:14px}.rc-total b{font:400 30px "DM Serif Display",serif;color:var(--red)}
+.rc-who{font-size:13.5px;line-height:1.6;padding:6px 0 10px}
+.rc-foot{margin:0;background:rgba(200,40,43,.08);color:var(--red);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:500}
+.ordno{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;font-size:14px;color:var(--mute)}.ordno b{font:400 26px "DM Serif Display",serif;color:var(--red);letter-spacing:.04em}.ordno small{flex-basis:100%;font-size:12px}
+.picks.qty{gap:12px;margin:14px 0 16px}
+.picks.qty li{grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:16px!important;padding:14px 20px 14px 14px;border-radius:18px}
+.picks.qty img{width:52px;height:52px;border-radius:50%;object-fit:cover;display:block}
+.picks.qty .nm{color:var(--ink);line-height:1.35}.picks.qty .nm b{display:block;font-weight:600;font-size:15px}.picks.qty .nm small{display:block;margin-top:3px;color:var(--mute);font-size:13px}
+.picks.qty .lt{font:400 26px "DM Serif Display",serif;white-space:nowrap}
+.pk .minis{flex-wrap:wrap}
+@media(max-width:640px){.picks.qty li{grid-template-columns:46px minmax(0,1fr) auto;gap:14px!important;padding:12px 16px 12px 12px}.picks.qty img{width:46px;height:46px}.picks.qty .lt{font-size:24px}}
+</style>
+<style>
+/* tray + pot cards */
+.dc{padding:0;cursor:default}
+.dc .dcmain{border:0;background:none;color:inherit;font:inherit;width:100%;height:100%;padding:70px 16px 16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;border-radius:24px}
+.dc .add{position:absolute;right:10px;top:10px;z-index:2;display:flex;align-items:center;background:var(--ink);color:var(--frame);border-radius:14px;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.dc .add.has{background:var(--red);color:#fff}
+.dc .add button{border:0;background:none;color:inherit;width:42px;height:42px;font-size:22px;font-weight:700;cursor:pointer}
+.dc .add button[aria-disabled=true]{opacity:.45}
+.dc .add span{min-width:16px;text-align:center;font-weight:700}
+.pots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-top:58px;max-width:640px}
+.potc{position:relative;background:var(--card);border:2px solid transparent;border-radius:24px;padding:58px 16px 16px;text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:2px;transition:transform .2s,border-color .2s;color:inherit;font:inherit}
+.potc:hover{transform:translateY(-3px)}
+.potc[aria-pressed=true]{border-color:var(--red)}
+.potc .cluster{position:absolute;left:50%;top:-40px;transform:translateX(-50%);display:flex}
+.potc .cluster img{width:72px;height:72px;border-radius:50%;margin-left:-28px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.2))}
+.potc .cluster img:first-child{margin-left:0}
+.potc b{font:400 22px/1.15 "DM Serif Display",serif}
+.potc small{color:var(--mute);font-size:13px;line-height:1.4}
+.potc .st{margin-top:auto;padding-top:10px;font-weight:600;font-size:14px;color:var(--red)}
+.tray{display:flex;flex-wrap:wrap;gap:8px;max-width:520px}
+.slot{width:56px;height:56px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;flex:none}
+.slot img{width:56px;height:56px;border-radius:50%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+.slot.empty{border:2px dashed var(--line);cursor:default}
+@media(max-width:900px){.pots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:50px 2px 8px;scrollbar-width:none}.pots::-webkit-scrollbar{display:none}.potc{flex:0 0 min(70%,230px);scroll-snap-align:start}}
+@media(max-width:640px){.dc .dcmain{padding:62px 14px 14px}}
+@media(max-width:820px){.show{max-width:220px!important;margin-top:0}.hero{gap:4px}}
+@media (hover:none){.potc:hover{transform:none}}
+</style>
+<style>
+/* pot cards, menu-card style */
+.potlist{display:grid;gap:18px;max-width:570px;padding:12px 10px 8px}
+.potrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;margin-left:54px;padding:16px 18px 16px 74px;min-height:108px;background:var(--card);border:2px solid transparent;border-radius:20px;box-shadow:0 10px 24px rgba(0,0,0,.07);cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .2s,transform .15s}
+.potrow:hover{transform:translateY(-2px)}
+.potrow[aria-pressed=true]{border-color:var(--red)}
+.potrow .plate{position:absolute;left:-54px;top:50%;transform:translateY(-50%);width:112px;height:112px;border-radius:50%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
+.potrow .txt b{display:block;font:700 15px/1.25 Poppins,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.potrow .txt small{display:block;color:var(--mute);font-size:13px;line-height:1.45;margin-top:4px}
+.potrow .mbadge{width:62px;height:62px;border-radius:50%;background:#f6e2b4;color:#5e3d06;display:grid;place-content:center;text-align:center;font:400 26px/1 "DM Serif Display",serif}
+.potrow .mbadge small{font:600 10px Poppins,sans-serif;margin-top:2px}
+.potrow[aria-pressed=true] .mbadge{background:var(--red);color:#fff}
+.potrow.flip{margin-left:0;margin-right:54px;padding:16px 74px 16px 18px;grid-template-columns:auto minmax(0,1fr)}
+.potrow.flip .plate{left:auto;right:-54px}
+.potrow.flip .mbadge{order:-1}
+.potrow.flip .txt{text-align:right}
+@media(max-width:640px){.potrow{margin-left:42px;padding:12px 12px 12px 56px;min-height:92px;gap:10px}.potrow .plate{left:-42px;width:88px;height:88px}.potrow.flip{margin-left:0;margin-right:42px;padding:12px 56px 12px 12px}.potrow.flip .plate{right:-42px}.potrow .mbadge{width:52px;height:52px;font-size:22px}.potrow .txt b{font-size:14px}}
+@media (hover:none){.potrow:hover{transform:none}}
+</style>
+<style>
+/* pot menu, list + plate band */
+.menuwrap{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:18px;max-width:600px;background:var(--card);border-radius:24px;padding:16px 16px 16px 8px;box-shadow:0 10px 24px rgba(0,0,0,.07)}
+.mlist{display:grid;grid-template-rows:repeat(3,minmax(0,1fr))}
+.mrow{display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:12px 10px 12px 14px;border-radius:16px;cursor:pointer;border-left:4px solid transparent;transition:background .2s}
+.mrow + .mrow{border-top:1px dashed var(--line);border-top-left-radius:0;border-top-right-radius:0}
+.mrow:hover{background:var(--soft)}
+.mrow[aria-pressed=true]{background:var(--soft);border-left-color:var(--red)}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mtop b{font:400 24px/1.1 "DM Serif Display",serif}
+.mrow[aria-pressed=true] .mtop b{color:var(--red)}
+.sq{flex:none;width:40px;height:40px;border-radius:8px;background:#e8571a;color:#fff;display:grid;place-items:center;font:400 22px "DM Serif Display",serif}
+.mrow[aria-pressed=true] .sq{background:var(--red)}
+.mrow small{color:var(--mute);font-size:13px;line-height:1.45}
+.band{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));place-items:center;background:linear-gradient(180deg,#ef6a2a,#c8282b);border-radius:80px;padding:12px 0}
+.band img{width:118px;height:118px;border-radius:50%;filter:drop-shadow(0 10px 12px rgba(0,0,0,.3));transition:transform .3s}
+.band img.on{transform:scale(1.08)}
+@media(max-width:640px){.menuwrap{grid-template-columns:minmax(0,1fr) 104px;gap:10px;padding:12px 12px 12px 4px}.mtop b{font-size:20px}.sq{width:34px;height:34px;font-size:19px}.band img{width:86px;height:86px}.mrow{padding:10px 8px 10px 10px}}
+</style>
+<style>
+/* pot choice as serving trays */
+.trays{display:grid;gap:14px;max-width:600px;padding:4px 2px 6px}
+.trc{display:grid;grid-template-columns:214px minmax(0,1fr);gap:18px;align-items:center;text-align:left;background:var(--card);border:2px solid transparent;border-radius:24px;padding:14px 18px 14px 14px;cursor:pointer;color:inherit;font:inherit;box-shadow:0 10px 24px rgba(0,0,0,.07);transition:transform .2s,border-color .2s}
+.trc:hover{transform:translateY(-2px)}
+.trc[aria-pressed=true]{border-color:var(--red)}
+.iron{justify-self:center;display:grid;grid-template-columns:repeat(var(--cols),44px);gap:6px;padding:10px;border-radius:18px;background:radial-gradient(circle at 30% 20%,#3a3735,#151413 70%);box-shadow:inset 0 0 0 3px #2b2826,inset 0 -6px 12px rgba(0,0,0,.5),0 10px 18px rgba(0,0,0,.25)}
+.iron img{width:44px;height:44px;border-radius:50%;display:block;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+.trc[aria-pressed=true] .iron{box-shadow:inset 0 0 0 3px #c8282b,inset 0 -6px 12px rgba(0,0,0,.5),0 0 0 4px rgba(200,40,43,.15),0 10px 18px rgba(0,0,0,.25)}
+.trc[aria-pressed=true] .iron img{animation:plop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d)}
+@keyframes plop{from{transform:scale(.4);opacity:.2}}
+.trt b{display:block;font:400 26px/1.1 "DM Serif Display",serif}
+.trc[aria-pressed=true] .trt b{color:var(--red)}
+.mp{display:inline-block;margin:6px 0 4px;background:#f6e2b4;color:#5e3d06;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
+.trc[aria-pressed=true] .mp{background:var(--red);color:#fff}
+.trt small{display:block;color:var(--mute);font-size:13px;line-height:1.45}
+@media(max-width:640px){.trc{gap:12px;padding:12px;grid-template-columns:148px minmax(0,1fr)}.iron{grid-template-columns:repeat(var(--cols),30px);gap:4px;padding:8px;border-radius:14px}.iron img{width:30px;height:30px}.trt b{font-size:21px}}
+@media (hover:none){.trc:hover{transform:none}}
+</style>
+<style>
+/* packages + turning table */
+.trc.slim{grid-template-columns:minmax(0,1fr)!important;gap:0;padding:16px 20px}
+.num{width:64px;height:64px;border-radius:50%;background:#f6e2b4;color:#5e3d06;display:grid;place-content:center;text-align:center;font:400 28px/1 "DM Serif Display",serif}
+.num small{font:600 10px Poppins,sans-serif;margin-top:2px}
+.trc[aria-pressed=true] .num{background:var(--red);color:#fff}
+.rt{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 32%,#a87545,#7a4c2a 55%,#4e2e18);box-shadow:0 28px 40px rgba(0,0,0,.3),inset 0 0 0 9px #5a361d,inset 0 0 0 12px #9a6a40,inset 0 0 40px rgba(0,0,0,.35)}
+.rt::before{content:"";position:absolute;inset:24%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#8f603a,#6a4124);box-shadow:inset 0 0 0 3px #4e2e18,0 4px 10px rgba(0,0,0,.35)}
+.rt-spin{position:absolute;inset:0;animation:turn 50s linear infinite}
+.bowl .rt-spin img{position:absolute;left:calc(50% - var(--s)/2);top:calc(50% - var(--s)/2);width:var(--s);height:var(--s);border-radius:50%;transform:rotate(var(--a)) translateY(var(--t));filter:drop-shadow(0 8px 8px rgba(0,0,0,.4));animation:rtin .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d)}
+@keyframes rtin{from{opacity:0;scale:.3}}
+.rt.whirl .rt-spin{animation:whirl 1.1s cubic-bezier(.25,.8,.25,1),turn 50s linear 1.1s infinite}
+@keyframes whirl{from{transform:rotate(-240deg)}}
+.rt.idle .rt-spin img{opacity:.55}
+.rt-mid{position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:#fbf6ea;display:grid;place-content:center;text-align:center;box-shadow:inset 0 0 0 4px #e8dcc4,0 6px 14px rgba(0,0,0,.3);z-index:1}
+.rt-mid b{font:400 clamp(26px,4.5vw,46px)/1 "DM Serif Display",serif;color:var(--red)}
+.rt-mid small{font:600 clamp(8px,1vw,11px)/1.2 Poppins,sans-serif;color:#5e3d06;padding:0 8px}
+</style>
+<style>
+/* strip scrolls now that the menu has 9 dishes */
+.row{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:62px 44px 10px!important;margin-top:-62px}
+.row::-webkit-scrollbar{display:none}
+.row .dc{flex:0 0 calc((100% - 54px)/4);scroll-snap-align:start}
+.arr{display:grid!important;z-index:3}
+@media(max-width:900px){.row .dc{flex:0 0 min(46%,220px)}.row{padding:62px 16px 8px!important}.arr{display:none!important}}
+@media(max-width:640px){.row .dc{flex:0 0 64%}}
+</style>
+<style>
+.nav{justify-content:flex-start!important}
+.bowl .rt-spin img.ghost{opacity:.28;filter:grayscale(.6)}
+.rt:not(.whirl) .rt-spin img{animation:none}
+</style>
+<style>
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pc{border:2px solid transparent;background:var(--frame);border-radius:18px;padding:10px 8px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:inherit;font:inherit;font-size:14px;font-weight:600;line-height:1.3}
+.pc img{width:96px;height:96px;border-radius:50%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))}
+.pc[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+@media(max-width:640px){.pics{grid-template-columns:repeat(2,minmax(0,1fr))}.pc img{width:80px;height:80px}}
+</style>
+<style>
+#mMore[hidden]{display:none!important}
+.noimg{width:96px;height:96px;border-radius:50%;background:var(--soft);display:grid;place-items:center}.noimg svg{width:40px;height:40px}
+@media(max-width:640px){.noimg{width:80px;height:80px}}
+</style>
+<style>
+#wa,#sendRc{flex:1 1 100%;justify-content:center}
+.nextsteps{margin:14px 0 4px;padding-left:22px;display:grid;gap:6px;font-size:14px;max-width:560px}.nextsteps b{color:var(--red)}
+</style>
+<style>
+/* nothing but the package choice until a pot is picked */
+body.nopot .show,body.nopot .strip,body.nostrip .strip{display:none}
+body.nopot .hero{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+body:not(.nopot) .show{animation:appear .6s ease}
+body:not(.nopot) .strip{animation:appear .6s ease .15s both}
+@keyframes appear{from{opacity:0;transform:translateY(14px)}}
+</style>
+<style>
+/* package screen as a menu flyer, in brand colours */
+.flyer{position:relative;overflow:hidden;isolation:isolate;background:var(--card);color:var(--ink);border-radius:28px;padding:28px 22px 22px;max-width:640px;margin:0 auto;border:1px solid var(--line)}
+.flyer::before{content:"";position:absolute;z-index:-1;right:-70px;bottom:-40px;width:78%;aspect-ratio:520/600;background:url("img/pot-bg.svg") no-repeat center/contain;opacity:.08;transform:rotate(-8deg);pointer-events:none}
+.flyer::after{content:"";position:absolute;z-index:-1;left:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(200,40,43,.08),transparent 70%);pointer-events:none}
+.fl-kick{position:relative;margin:0;font:600 12px Poppins,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--red)}
+.fl-title{position:relative;margin:4px 0 6px;font:400 clamp(48px,9vw,76px)/.95 "Bowlby One",Poppins,sans-serif;text-transform:uppercase;color:var(--ink);letter-spacing:1px}
+.fl-title span{color:var(--red)}
+.fl-sub{position:relative;margin:0 0 22px;color:var(--mute);font-size:14px}
+.fl-list{position:relative;display:grid;gap:20px;padding:6px 8px}
+.flyer .potrow{background:var(--frame);color:var(--ink);box-shadow:0 8px 18px rgba(0,0,0,.08)}
+.flyer .potrow .txt b{color:var(--red);font-size:16px}
+.flyer .potrow .txt small{color:var(--mute)}
+.flyer .potrow .mbadge{background:#f6e2b4;color:#5e3d06;box-shadow:0 0 0 4px rgba(226,166,42,.18)}
+.flyer .potrow[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px rgba(200,40,43,.15),0 8px 18px rgba(0,0,0,.08)}
+.flyer .potrow[aria-pressed=true] .mbadge{background:var(--red);color:#fff}
+.fl-foot{position:relative;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:22px 0 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+body.nopot #kick,body.nopot #title,body.nopot #sub,body.nopot #dots{display:none}
+.card:has(.flyer)>h2,.card:has(.flyer)>.help,.card:has(.fm)>h2,.card:has(.fm)>.help{display:none}
+@media(max-width:640px){.flyer{padding:22px 14px 18px;border-radius:22px}.fl-list{gap:16px;padding:6px 4px}}
+</style>
+<style>
+/* package screen: "Food Menu" flyer, straight on the page */
+body:not(.nopot) .fm-band{display:none}
+body:not(.nopot) .fm{grid-template-columns:minmax(0,1fr)}
+.fm{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:clamp(18px,4vw,44px);max-width:700px;margin:0 auto;padding:8px 0 4px}
+.frame:has(.fm){position:relative;isolation:isolate}
+.fm::before{content:"";position:absolute;z-index:-1;left:-4%;bottom:-2%;height:min(88%,820px);aspect-ratio:520/600;background:url("img/pot-bg.svg") no-repeat left bottom/contain;opacity:.035;transform:rotate(-6deg);transform-origin:left bottom;pointer-events:none}
+.fm-kick{margin:0 0 8px;font:600 12px Poppins,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--red)}
+.card .fm-title,.fm-title{margin:0 0 22px;font:400 clamp(54px,9vw,84px)/.9 "DM Serif Display",serif;text-transform:uppercase;color:var(--ink);letter-spacing:1px}
+.card .fm-title span{color:var(--red)}
+.fm-list{display:grid;gap:6px}
+.fm-row{display:block;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:12px 12px 12px 14px;border-radius:14px;cursor:pointer;border-left:3px solid transparent;transition:background .2s}
+.fm-row:hover{background:var(--card)}
+.fm-row[aria-pressed=true]{background:var(--card);border-left-color:var(--red)}
+.fm-top{display:flex;align-items:center;gap:10px}
+.fm-top b{font:600 18px/1.2 Poppins,sans-serif;white-space:nowrap}
+.fm-row[aria-pressed=true] .fm-top b{color:var(--red)}
+.fm-top i{flex:1;min-width:16px;border-bottom:2px dotted var(--line);transform:translateY(4px)}
+.fm-sq{flex:none;width:44px;height:44px;border-radius:6px;background:var(--red);color:#fff;display:grid;place-items:center;font:400 24px "DM Serif Display",serif}
+.fm-row small{display:block;margin-top:6px;color:var(--mute);font-size:13px;line-height:1.5;max-width:40ch}
+.fm-foot{margin:22px 0 0 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);line-height:1.8}
+.fm-band{display:flex;flex-direction:column;justify-content:space-around;align-items:center;gap:14px;background:linear-gradient(180deg,#e8571a,#c8282b);border-radius:999px;padding:26px 0}
+.fm-band img{width:150px;height:150px;border-radius:50%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.3));transition:transform .3s}
+.fm-band img.on{transform:scale(1.08)}
+@media(max-width:640px){.fm::before{height:62%;left:-14%;opacity:.04}.fm{grid-template-columns:minmax(0,1fr) 96px;gap:14px}.card .fm-title{font-size:48px;margin-bottom:14px}.fm-top b{font-size:15px;white-space:normal}.fm-sq{width:36px;height:36px;font-size:20px}.fm-row{padding:10px 8px 10px 10px}.fm-band{padding:18px 0}.fm-band img{width:104px;height:104px}}
+</style>
+<script>
+{
+/* ============ ROCKY POT SETTINGS: change these ============ */
+const VENDOR_WHATSAPP = "447956733057"; // your number with country code, no + or spaces, e.g. "447700900123"
+const BRAND = "Rocky Pot";
+const CUR = "£";
+const POTS = [
+ {id:"taster", name:"The Taster Pot", meals:4, note:"One of each classic. The easy way to try us."},
+ {id:"family", name:"The Family Pot", meals:6, note:"Room to double up on the family favourites."},
+ {id:"owambe", name:"The Owambe Pot", meals:8, note:"For big households, gatherings and freezer stock-ups."}
+];
+const PRICE_PER_LITRE = 16;   // SAMPLE: price of one litre of any dish, protein included
+const PROTEIN_PER_LITRE = 3;  // SAMPLE: pieces of protein in each litre
+const SIZES = [1, 1.5, 2, 2.5, 3, 4, 5]; // litres one meal can come in
+const BUDGETS = [150, 200, 250, 300, 350, 400];
+const MIN_BUDGET = 150;
+/* ========================================================= */
+
+const HEAT=["Mild","Medium","Hot","Naija hot"];
+const ONION=["Plenty","A little","No onions"];
+const PEPPER=["Scotch bonnet (ata rodo)","Tatashe (sweet red pepper)","Mixed, the traditional way"];
+const DIET=["Halal meat only","No pork","No seafood or shellfish","No crayfish","No stock cubes / MSG","Low salt","Less oil","Gluten-free","Nut or seed allergy","Milder for children"];
+const dietQ=id=>({id,type:"many",diet:1,q:"Any dietary restrictions for this dish?",help:"We’ll cook it to suit.",o:DIET});
+const adjQ=id=>({id,type:"area",q:"Anything we should adjust?",help:"Tell us in your own words, e.g. no bones, extra pepper sauce on the side, softer meat for grandma."});
+
+const DISHES={
+ jollof:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"jollof_prot",type:"many",req:1,q:"Which protein?",o:["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat","No meat (vegetarian)"]},{id:"chicken_cut",type:"many",q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"chicken_fin",type:"one",q:"How should it be finished?",o:["Fried","Grilled","Peppered","In stew"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"jollof_heat",type:"heat",req:1,q:"How hot?"},{id:"jollof_pep",type:"one",q:"Pepper blend",o:PEPPER},{id:"jollof_side",type:"one",q:"Extra pepper sauce on the side?",o:["Yes please","No thanks"]}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"jollof_style",type:"one",q:"Jollof style",o:["Smoky party jollof (bottom-pot)","Classic home-style"]},{id:"jollof_onion",type:"one",q:"Onions",o:ONION},{id:"jollof_veg",type:"many",q:"In the rice",o:["Peas & carrots","Sweetcorn","Plain jollof"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("jollof_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("jollof_note")]}]},
+ egusi:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"egusi_prot",type:"many",req:1,q:"Which proteins in the soup?",o:["Goat meat","Beef","Assorted meat (shaki, ponmo)","Chicken","Turkey","Fish","No meat"]},{id:"goat_cut",type:"one",q:"Goat meat cut",o:["Bone-in","Boneless","A mix"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"egusi_heat",type:"heat",req:1,q:"How hot?"},{id:"egusi_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"egusi_style",type:"one",q:"Lumpy or smooth?",o:["Lumpy (caked)","Smooth","No preference"]},{id:"egusi_leaf",type:"one",q:"Leaves",o:["Ugwu","Bitterleaf","Spinach","Efo tete","No leaves"]},{id:"egusi_extra",type:"many",q:"Traditional extras",o:["Stockfish","Dry fish","Ponmo","Crayfish","Periwinkle","Iru (locust beans)","Keep it simple"]},{id:"egusi_oil",type:"one",q:"Palm oil",o:["Light","Regular","Rich"]},{id:"swallow",type:"many",q:"Add a swallow?",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","No swallow"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("egusi_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("egusi_note")]}]},
+ fried:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"fried_prot",type:"many",req:1,q:"Which proteins?",o:["Turkey","Chicken","Beef","Prawns","Fish","No meat"]},{id:"turkey_fin",type:"one",q:"How should the turkey be finished?",o:["Fried","Grilled","Peppered","Smoked","In stew"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"fried_heat",type:"heat",req:1,q:"How hot?"},{id:"fried_pep",type:"one",q:"Pepper",o:["Fresh scotch bonnet","Dry pepper / chilli flakes","No fresh pepper"]}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"fried_mix",type:"many",q:"What goes in the rice?",o:["Mixed veg","Sweetcorn","Liver","Prawns","Green beans","Spring onions","Plain & simple"]},{id:"fried_onion",type:"one",q:"Onions",o:ONION}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("fried_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("fried_note")]}]},
+ stew:{groups:[
+  {g:"Which stew",ic:"pot",qs:[{id:"stew_type",type:"pics",req:1,q:"Which stew would you like?",o:[{v:"Chicken stew",img:"stew"},{v:"Beef stew (party stew)",img:"stew_beef"},{v:"Fish stew",img:"stew_fish"},{v:"Ofada / ayamase (green pepper stew)",img:"stew_ofada"},{v:"Turkey stew"},{v:"Assorted meat stew"}]},{id:"stew_chicken",type:"many",req:1,when:["stew_type","Chicken stew"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"stew_prot",type:"many",q:"Anything extra in it?",o:["Boiled eggs","Extra chicken","Extra beef","Ponmo","Gizzard","Nothing extra"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"stew_heat",type:"heat",req:1,q:"How hot?"},{id:"stew_base",type:"one",q:"Pepper or tomato?",o:["More pepper (tatashe & rodo)","More tomato","Balanced, the traditional way"]}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"stew_oil",type:"one",q:"Oil",o:["Light","Regular","Rich"]},{id:"stew_onion",type:"one",q:"Onions",o:ONION}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("stew_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("stew_note")]}]},
+ pepper:{groups:[
+  {g:"Which pepper soup",ic:"pot",qs:[{id:"pepper_type",type:"pics",req:1,q:"Which pepper soup would you like?",o:[{v:"Goat meat pepper soup",img:"pepper_goat"},{v:"Chicken pepper soup",img:"pepper_chicken"},{v:"Assorted meat pepper soup",img:"pepper_assorted"},{v:"Catfish pepper soup (point & kill)",img:"pepper_catfish"}]},{id:"pepper_prot",type:"many",q:"Anything extra in it?",o:["Extra goat meat","Extra chicken","Cow tail","Assorted (offal)","Nothing extra"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"pepper_heat",type:"heat",req:1,q:"How hot?"},{id:"pepper_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"pepper_herb",type:"many",q:"Herbs",o:["Scent leaf (efirin)","Utazi","Uziza","Keep it simple"]},{id:"pepper_broth",type:"one",q:"Broth",o:["Light & clear","Rich & peppery"]},{id:"pepper_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Boiled yam","Plantain","White rice","On its own"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("pepper_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("pepper_note")]}]},
+ banga:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"banga_prot",type:"many",req:1,q:"What goes in the soup?",o:["Catfish","Dry fish","Chicken","Beef","Assorted meat","Periwinkle","No meat"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"banga_heat",type:"heat",req:1,q:"How hot?"},{id:"banga_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"banga_herb",type:"many",q:"Traditional spices",o:["Banga spice (beletete)","Oburunbebe stick","Scent leaf","Keep it simple"]},{id:"banga_thick",type:"one",q:"Thickness",o:["Light","Regular","Thick"]},{id:"banga_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Starch","Eba","Pounded yam","White rice","No swallow"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("banga_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("banga_note")]}]},
+ ogbono:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"ogbono_prot",type:"many",req:1,q:"What goes in the soup?",o:["Assorted meat (shaki, ponmo)","Beef","Goat meat","Chicken","Stockfish & dry fish","No meat"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"ogbono_heat",type:"heat",req:1,q:"How hot?"},{id:"ogbono_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"ogbono_leaf",type:"one",q:"Leaves",o:["Ugwu","Bitterleaf","Spinach","No leaves"]},{id:"ogbono_extra",type:"many",q:"Extras",o:["Crayfish","Okra mixed in","Iru (locust beans)","Keep it simple"]},{id:"ogbono_oil",type:"one",q:"Palm oil",o:["Light","Regular","Rich"]},{id:"ogbono_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","White rice","No swallow"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("ogbono_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("ogbono_note")]}]},
+ okro:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"okro_prot",type:"many",req:1,q:"What goes in the soup?",o:["Chicken","Goat meat","Beef","Assorted meat","Fish","Prawns","No meat"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"okro_heat",type:"heat",req:1,q:"How hot?"},{id:"okro_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"okro_cut",type:"one",q:"Okra texture",o:["Chunky","Finely chopped","Blended"]},{id:"okro_leaf",type:"one",q:"Leaves",o:["Ugwu","Spinach","No leaves"]},{id:"okro_extra",type:"many",q:"Extras",o:["Crayfish","Periwinkle","Stockfish","Keep it simple"]},{id:"okro_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","White rice","No swallow"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("okro_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("okro_note")]}]},
+ gizdodo:{groups:[
+  {g:"Protein",ic:"meat",qs:[{id:"gizdodo_prot",type:"many",req:1,q:"Which protein?",o:["Gizzard","Gizzard & beef","Gizzard & chicken"]},{id:"gizdodo_fin",type:"one",q:"Gizzard cooked",o:["Fried","Grilled","Peppered"]}]},
+  {g:"Spice level",ic:"chili",qs:[{id:"gizdodo_heat",type:"heat",req:1,q:"How hot?"},{id:"gizdodo_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
+  {g:"Ingredients",ic:"leaf",qs:[{id:"gizdodo_plant",type:"one",q:"Plantain",o:["Ripe & sweet","Semi-ripe","A mix"]},{id:"gizdodo_veg",type:"many",q:"Mixed in",o:["Bell peppers","Onions","Scent leaf","Keep it simple"]}]},
+  {g:"Dietary",ic:"shield",qs:[dietQ("gizdodo_diet")]},
+  {g:"Adjustments",ic:"note",qs:[adjQ("gizdodo_note")]}]}
+};
+const DISHIDS=["jollof","egusi","fried","stew","pepper","banga","ogbono","okro","gizdodo"];
+
+const SECT=[
+ {id:"pot",name:"Pick your pot",sub:"Choose how many meals you’d like. Fill it from our menu of Nigerian classics.",cards:[
+  {id:"pot",type:"pot",q:"How many meals?"},
+  {id:"fill",type:"fill",q:"Add meals to your tray",help:"Tap a dish below, choose your preferences, then add it to your tray. Double up on the ones you love."}]},
+ {id:"jollof",dish:1,name:"Jollof rice & chicken",sub:"Smoky, party-style jollof with chicken."},
+ {id:"egusi",dish:1,name:"Egusi soup & goat meat",sub:"Melon-seed soup, rich with goat meat."},
+ {id:"fried",dish:1,name:"Fried rice & turkey",sub:"Nigerian fried rice with turkey."},
+ {id:"stew",dish:1,name:"A pot of stew",sub:"Rich tomato-pepper stew."},
+ {id:"pepper",dish:1,name:"Pepper soup",sub:"Hot, aromatic broth with goat, chicken, assorted or catfish."},
+ {id:"banga",dish:1,name:"Banga soup",sub:"Niger-Delta palm-fruit soup."},
+ {id:"ogbono",dish:1,name:"Ogbono soup",sub:"Rich draw soup with assorted meat."},
+ {id:"okro",dish:1,name:"Okro soup",sub:"Fresh okra and greens, full of meat."},
+ {id:"gizdodo",dish:1,name:"Gizdodo",sub:"Peppered gizzard with fried plantain."},
+ {id:"budget",name:"Your budget",sub:"We’ll match your meals to your budget and show how much of each dish you get.",cards:[
+  {id:"budget",type:"budget",q:"What’s your budget?"},
+  {id:"match",type:"match",q:"Here’s what you’ll get"}]},
+ {id:"delivery",name:"Your details",sub:"So we can confirm your order and let you know when it’s ready.",cards:[
+  {type:"fields",q:"About you",f:[["name","Full name","text",1],["email","Email address","email",1],["phone","Phone / WhatsApp","tel",1]]},
+  {id:"mode",type:"one",req:1,q:"How would you like to get it?",help:"We’ll message you as soon as it’s ready.",o:["Delivery to my address","I’ll pick it up"]},
+  {id:"addrc",type:"fields",q:"Your address",help:"Picking up? Just tap Next.",f:[["addr","Address and postcode","area"],["access","Flat number, buzzer, parking notes","text"]]},
+  {type:"fields",q:"Anything else?",f:[["date","When do you need it by? (optional)","date"],["notes","Notes for us (optional)","area"]]}]},
+ {id:"send",name:"Review & send",sub:"Check your order, then send it to us on WhatsApp.",cards:[{type:"review",q:"Your order"}]}
+];
+const SHORT={pot:"Your pot",jollof:"Jollof",egusi:"Egusi",fried:"Fried rice",stew:"Stew",pepper:"Pepper soup",banga:"Banga",ogbono:"Ogbono",okro:"Okro",gizdodo:"Gizdodo",budget:"Budget",match:"Quantities",delivery:"Your details",send:"Review"};
+const GLOW={pot:"#c8321a",jollof:"#d9381e",egusi:"#d9a31a",fried:"#3f9a4a",stew:"#9c1d0f",pepper:"#a5531a",banga:"#b8410f",ogbono:"#b8860b",okro:"#3f7d3a",gizdodo:"#c8321a",budget:"#d9a31a",match:"#c8321a",delivery:"#6b4a2e",send:"#d9381e"};
+const PHOTO={pot:"event",jollof:"jollof",egusi:"egusi",fried:"fried",stew:"stew",pepper:"pepper",banga:"banga",ogbono:"ogbono",okro:"okro",gizdodo:"gizdodo",budget:"guests",match:"event",send:"event"};
+const COOLER=`<svg viewBox="0 0 400 400"><rect x="50" y="70" width="300" height="270" rx="34" fill="#1d3b54"/><rect x="64" y="84" width="272" height="242" rx="26" fill="#25506f"/><rect x="64" y="84" width="272" height="242" rx="26" fill="none" stroke="#f2b705" stroke-width="4" stroke-dasharray="10 8"/><rect x="110" y="40" width="34" height="80" rx="12" fill="#14293b"/><rect x="256" y="40" width="34" height="80" rx="12" fill="#14293b"/><rect x="100" y="150" width="200" height="110" rx="16" fill="#c8321a"/><path d="M150 205h100M200 175v60" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".9"/><circle cx="320" cy="300" r="10" fill="#f2b705"/></svg>`;
+const G={
+ leaf:`<svg viewBox="0 0 60 60"><path d="M8 52C6 26 22 8 54 6c0 30-18 48-46 46z" fill="#3f8a33"/><path d="M10 50L48 12" stroke="#2a6a22" stroke-width="2.5"/><path d="M22 38l-4-12M30 30l-2-12M36 24l10 0M26 34l12 2" stroke="#2a6a22" stroke-width="1.5"/></svg>`,
+ tomato:`<svg viewBox="0 0 60 60"><circle cx="30" cy="33" r="24" fill="#d9302a"/><ellipse cx="22" cy="24" rx="8" ry="5" fill="#fff" opacity=".3"/><path d="M30 12l-8 2 6 3-6 5 8-3 0 6 3-6 6 4-3-6 8-2-9-1z" fill="#3a7d2c"/></svg>`,
+ pepper:`<svg viewBox="0 0 60 60"><path d="M14 30c0-12 10-18 18-14 8-4 18 2 16 14-2 14-12 22-17 22S14 44 14 30z" fill="#e8461a"/><path d="M22 22q4-4 8-2" stroke="#fff" stroke-width="3" opacity=".4" fill="none" stroke-linecap="round"/><path d="M30 16q2-8 8-10" stroke="#3a7d2c" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+ onion:`<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#efd6ea" stroke-width="5"/><circle cx="30" cy="30" r="15" fill="none" stroke="#e6c3de" stroke-width="4"/></svg>`
+};
+const ICON={pot:`<svg viewBox="0 0 26 26"><path d="M4 11h18v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#1b1a18"/><path d="M2 11h22" stroke="#1b1a18" stroke-width="2" stroke-linecap="round"/><path d="M9 7q1-3 0-5M13 7q1-3 0-5M17 7q1-3 0-5" stroke="#c8282b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`,meat:`<svg viewBox="0 0 26 26"><path d="M5 14c0-7 7-11 12-8s4 11-3 13-9 2-9-5z" fill="#9a4316"/><path d="M15 18l5 5" stroke="#efe3cf" stroke-width="3" stroke-linecap="round"/></svg>`,chili:G.pepper,leaf:G.leaf,shield:`<svg viewBox="0 0 26 26"><path d="M13 2l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V5z" fill="#1f8a4c"/><path d="M8.5 13l3 3 6-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,note:`<svg viewBox="0 0 26 26"><rect x="5" y="3" width="16" height="20" rx="3" fill="#e9c46a"/><path d="M9 9h8M9 13h8M9 17h5" stroke="#7a5a10" stroke-width="1.8" stroke-linecap="round"/></svg>`};
+
+
+const GSET={pepper:["leaf","pepper","onion"],banga:["leaf","pepper","tomato"],ogbono:["leaf","pepper","leaf"],okro:["leaf","pepper","leaf"],gizdodo:["pepper","onion","tomato"],jollof:["tomato","pepper","leaf"],egusi:["leaf","pepper","leaf"],fried:["leaf","pepper","onion"],stew:["tomato","pepper","onion"],pot:["leaf","tomato","leaf"],budget:["leaf","onion","leaf"],match:["tomato","leaf","pepper"],delivery:["leaf","pepper","leaf"],send:["tomato","leaf","pepper"]};
+const GPOS=[["86%","20%"],["-2%","66%"],["84%","78%"]];
+const QMAP={};SECT.forEach(s=>(s.cards||[]).forEach(c=>c.id&&(QMAP[c.id]=c)));Object.values(DISHES).forEach(d=>d.groups.forEach(g=>g.qs.forEach(q=>QMAP[q.id]=q)));
+
+let S={sec:0,card:0,a:{},dish:{},counts:{}};
+try{const d=JSON.parse(localStorage.getItem("rockyPotV4")||"null");if(d&&d.a)S=Object.assign(S,d)}catch(e){}
+if(typeof S.a.budget==="number"&&S.a.budget<150)delete S.a.budget;
+S.sec=0;S.card=0; // always open on the pot choice
+const save=()=>{try{localStorage.setItem("rockyPotV4",JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>CUR+(Math.round(n*100)/100).toLocaleString("en-GB",{maximumFractionDigits:2});
+const chili=n=>`<svg viewBox="0 0 ${n*14} 20" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*14} 0)"><path d="M7 4q-6 4-4 13q2 3 5 0q4-7 1-13z" fill="#d9381e"/><path d="M7 4q1-3 4-3" stroke="#2f7d32" stroke-width="2" fill="none"/></g>`).join("")}</svg>`;
+const pot=()=>POTS.find(p=>p.id===S.a.pot);
+const total=()=>DISHIDS.reduce((a,id)=>a+(S.counts[id]||0),0);
+const inPot=s=>s.dish&&(S.counts[s.id]||0)>0;
+const outPot=s=>s.dish&&S.a.pot&&!(S.counts[s.id]||0)&&total()>=pot().meals;
+const done=s=>s.dish&&S.dish[s.id]==="yes";
+const DI=SECT.map((s,i)=>s.dish?i:-1).filter(i=>i>=0);
+const VARIMG={stew:{"Chicken stew":"stew","Beef stew (party stew)":"stew_beef","Fish stew":"stew_fish","Ofada / ayamase (green pepper stew)":"stew_ofada"},pepper:{"Goat meat pepper soup":"pepper_goat","Chicken pepper soup":"pepper_chicken","Assorted meat pepper soup":"pepper_assorted","Catfish pepper soup (point & kill)":"pepper_catfish"}};
+const photoOf=id=>(VARIMG[id]&&VARIMG[id][S.a[id+"_type"]])||PHOTO[id];
+const qShown=q=>!q.when||S.a[q.when[0]]===q.when[1];
+const reqOK=id=>DISHES[id].groups.every(g=>g.qs.every(q=>!q.req||!qShown(q)||(Array.isArray(S.a[q.id])?S.a[q.id].length:S.a[q.id])));
+const pic=(s,lazy)=>PHOTO[s.id]?`<img src="img/${photoOf(s.id)}.webp" alt="${esc(s.name)}" ${lazy?'loading="lazy"':""} width="640" height="640">`:COOLER;
+const val=c=>{const v=S.a[c.id];return Array.isArray(v)?v.join(", "):(v||"")};
+const budgetVal=()=>S.a.budget==="custom"?(+S.a.budgetAmt||0):(+S.a.budget||0);
+
+/* ---------- budget matching ---------- */
+const fit=(m,b)=>{let z=0;SIZES.forEach(x=>{if(m*x*PRICE_PER_LITRE<=b)z=x});return z};
+const trim=n=>{const c={...S.counts};let t=DISHIDS.reduce((a,id)=>a+(c[id]||0),0);while(t>n){const id=DISHIDS.filter(x=>c[x]>0).sort((a,b)=>c[b]-c[a])[0];c[id]--;t--}return c};
+const match=()=>{const b=budgetVal(),p=pot();if(!b||!p)return null;
+ let target=p,size=fit(p.meals,b),moved=false;
+ if(!size){const sm=POTS.filter(x=>x.meals<p.meals).sort((a,c)=>c.meals-a.meals).find(x=>fit(x.meals,b));if(sm){target=sm;size=fit(sm.meals,b);moved=true}}
+ if(!size)return {short:true,min:POTS[0].meals*SIZES[0]*PRICE_PER_LITRE};
+ const bigger=POTS.filter(x=>x.meals>target.meals).map(x=>({p:x,s:fit(x.meals,b)})).filter(x=>x.s).pop();
+ return {target,size,moved,counts:moved?trim(target.meals):{...S.counts},cost:target.meals*size*PRICE_PER_LITRE,bigger}};
+const estimate=()=>{const m=match();return m&&!m.short?budgetVal():null};
+
+/* ---------- question bodies ---------- */
+const minis=n=>`<span class="minis">${Array.from({length:n},(_,i)=>`<i><img src="img/${DISHIDS[i%DISHIDS.length]}.webp" alt="" loading="lazy" width="34" height="34"></i>`).join("")}</span>`;
+const body=c=>{
+ const v=S.a[c.id];
+ if(c.type==="pot"){const img={taster:"jollof",family:"egusi",owambe:"fried"};return `<div class="fm"><div class="fm-left"><p class="fm-kick">Rocky Pot · the traditional</p><h2 class="fm-title">Our<br><span>pots</span></h2><div class="fm-list">${POTS.map(p=>`<button type="button" class="fm-row" data-pot="${p.id}" aria-pressed="${v===p.id}"><span class="fm-top"><b>${esc(p.name)}</b><i aria-hidden="true"></i><span class="fm-sq">${p.meals}</span></span><small>${p.meals} meals · ${esc(p.note)}</small></button>`).join("")}</div><p class="fm-foot">Cooked fresh, to order<br>Order on WhatsApp</p></div><div class="fm-band" aria-hidden="true">${POTS.map(p=>`<img class="${v===p.id?"on":""}" src="img/${img[p.id]||"jollof"}.webp" alt="" width="150" height="150">`).join("")}</div></div>`}
+ if(c.type==="fill"){const p=pot();if(!p)return `<p class="help">Pick a pot first.</p>`;const t=total(),slots=[];DISHIDS.forEach(id=>{for(let i=0;i<(S.counts[id]||0);i++)slots.push(id)});return `<p class="help" style="margin:0 0 8px">Your pot: <b>${esc(p.name)}</b> · <button type="button" class="lnk" style="padding:0;min-height:0" data-changepot="1">Change pot</button></p><div class="cnt"><b>${t} / ${p.meals}</b> meals in your tray</div><div class="tray">${Array.from({length:p.meals},(_,i)=>slots[i]?`<button type="button" class="slot" data-rem="${slots[i]}" aria-label="Remove one ${esc(SHORT[slots[i]])}"><img src="img/${photoOf(slots[i])}.webp" alt="" width="52" height="52"></button>`:`<span class="slot empty" aria-hidden="true"></span>`).join("")}</div><p class="note" style="margin-top:8px">${t<p.meals?`${p.meals-t} more to go. Tap a dish in your tray to take it out.`:"Your tray is full. Tap a dish in your tray to take it out."}</p><button type="button" class="lnk" data-godishes="1">Show me the dishes ↓</button>`}
+ if(c.type==="budget")return `<div class="opts">${BUDGETS.map(b=>`<button type="button" class="opt" data-bud="${b}" aria-pressed="${String(S.a.budget)===String(b)}">${money(b)}</button>`).join("")}<button type="button" class="opt" data-bud="custom" aria-pressed="${S.a.budget==="custom"}">My own amount</button></div>${S.a.budget==="custom"?`<div class="fields custom"><div><label for="budgetAmt">Your budget (${CUR}, from ${money(MIN_BUDGET)})</label><input type="number" id="budgetAmt" min="150" placeholder="150 or more" inputmode="decimal" data-f="budgetAmt" value="${esc(S.a.budgetAmt)}"></div></div>`:""}<p class="note" style="margin-top:10px">Sample prices for now; Rocky Pot confirms the final price with you.</p>`;
+ if(c.type==="match"){const m=match();if(!m)return `<p class="help">Choose your budget first.</p>`;if(m.short)return `<div class="info">Our smallest pot starts at about <b>${money(m.min)}</b>. Go back to raise your budget, or carry on and we’ll suggest what we can do.</div>`;
+  return `<div class="info">Your <b>${money(budgetVal())}</b> gets you <b>${esc(m.target.name)}</b>: ${m.target.meals} meals at <b>${m.size} L</b> each.</div>${m.moved?`<div class="info warn">Your budget fits ${esc(m.target.name)} best, so we’ve trimmed your pot to ${m.target.meals} meals. Raise your budget to keep ${esc(pot().name)}.</div>`:""}
+  <ul class="picks qty">${DISHIDS.filter(id=>m.counts[id]>0).map(id=>{const s=SECT.find(x=>x.id===id),c=m.counts[id],L=c*m.size,pr=(id==="pepper"||id==="stew")?[(S.a[id+"_type"]||"").replace(/ (pepper soup|stew).*/i,"")].filter(Boolean):(S.a[id+"_prot"]||[]).filter(x=>!/^No /.test(x));return `<li><img src="img/${photoOf(id)}.webp" alt="" width="48" height="48"><span class="nm"><b>${esc(s.name)}</b><small>${c} meal${c>1?"s":""} × ${m.size} L${pr.length?` · about ${Math.round(L*PROTEIN_PER_LITRE)} pieces of ${esc(pr.join(" & ").toLowerCase())}`:""}</small></span><span class="lt">${L} L</span></li>`}).join("")}</ul>
+  <p class="est">Your total <b>${money(budgetVal())}</b></p>${m.bigger?`<p class="note">Your budget could also cover ${esc(m.bigger.p.name)} at ${m.bigger.s} L per meal.</p>`:""}`}
+ if(c.type==="one"||c.type==="many")return `${c.diet&&DISHIDS.filter(id=>S.counts[id]>0).length>1?"":""}<div class="opts">${c.o.map(o=>`<button type="button" class="opt" data-k="${c.id}" data-m="${c.type==="many"?1:""}" data-v="${esc(o)}" aria-pressed="${c.type==="many"?(v||[]).includes(o):v===o}">${esc(o)}</button>`).join("")}</div>${c.diet&&DISHIDS.filter(id=>S.counts[id]>0).length>1?`<button type="button" class="lnk" data-copydiet="${c.id}">Use these for every dish in my pot</button>`:""}`;
+ if(c.type==="pics")return `<div class="pics">${c.o.map(o=>`<button type="button" class="pc" data-k="${c.id}" data-v="${esc(o.v)}" aria-pressed="${v===o.v}">${o.img?`<img src="img/${o.img}.webp" alt="" width="120" height="120" loading="lazy">`:`<span class="noimg" aria-hidden="true">${ICON.pot}</span>`}<span>${esc(o.v)}</span></button>`).join("")}</div>`;
+ if(c.type==="heat")return `<div class="opts">${HEAT.map((h,i)=>`<button type="button" class="opt" data-k="${c.id}" data-v="${h}" aria-pressed="${v===h}">${chili(i+1)}${h}</button>`).join("")}</div>`;
+ if(c.type==="area")return `<textarea data-f="${c.id}" aria-label="${esc(c.q)}" placeholder="Type any preference or adjustment here">${esc(v)}</textarea>`;
+ if(c.type==="fields")return `<div class="fields">${c.f.map(([id,l,t,r])=>`<div><label for="${id}">${esc(l)}${r?' <span class="req">*</span>':""}</label>${t==="area"?`<textarea id="${id}" data-f="${id}">${esc(S.a[id])}</textarea>`:`<input type="${t}" id="${id}" data-f="${id}" value="${esc(S.a[id])}">`}</div>`).join("")}</div>`;
+ if(c.type==="review"){const m=missing(),e=estimate();return `${m.length?`<p class="miss">Still needed: ${m.map(esc).join(", ")}</p>`:""}${e?`<p class="est">Your total <b>${money(e)}</b></p>`:""}<div class="rcpt" id="rcpt"></div>
+  <ol class="nextsteps"><li><b>Send your receipt</b> to us on WhatsApp with the button below.</li><li><b>We confirm</b> your price and quantities, and send our account details for payment.</li><li><b>We cook it fresh</b> and message you when it’s ready for ${S.a.mode==="I’ll pick it up"?"pickup":S.a.mode?"drop-off":"pickup or drop-off"}.</li></ol>
+  <div class="acts"><a class="pill wa" id="sendRc" href="https://wa.me/${VENDOR_WHATSAPP}" target="_blank" rel="noopener">Send receipt on WhatsApp</a><button type="button" class="pill soft" id="saveRc">Save receipt picture</button></div><p class="note" id="copied" aria-live="polite">${S.sent?"Order sent. Watch your WhatsApp for our reply with payment details.":""}</p><p class="note">Photos are for illustration; your pot is cooked fresh to your choices.</p>`}
+ return "";
+};
+const dishCard=s=>{
+ const n=S.counts[s.id]||0;
+ if(!S.a.pot)return `<div class="card"><h2>Pick your pot first</h2><p class="help">Choose a pot and fill it, then make each dish your way.</p><div class="acts"><button type="button" class="pill red" data-sec="0">Pick your pot</button></div></div>`;
+ if(!n)return `<div class="card"><h2>Not in your tray</h2><p class="help">Want some? Choose your preferences and add it to your tray.</p><div class="acts"><button type="button" class="pill red" data-open="${s.id}">Choose & add to tray</button></div></div>`;
+ const rows=[["In your pot",`${n} meal${n>1?"s":""}`]];
+ DISHES[s.id].groups.forEach(g=>{const t=g.qs.map(val).filter(Boolean).join(" · ");if(t)rows.push([g.g,t])});
+ return `<div class="card"><h2>${done(s)?"Your choices":"Make it your way"}</h2>${done(s)?"":`<p class="help">Tap the dish to choose your protein, how spicy it should be, any dietary restrictions and your own adjustments.</p>`}<ul class="picks">${rows.map(([a,b])=>`<li><span>${esc(a)}</span>${esc(b)}</li>`).join("")}</ul><div class="acts"><button type="button" class="pill red" data-open="${s.id}">${done(s)?"Edit choices":"Choose protein & spice"}</button><button type="button" class="pill soft" data-tofill="1">Change my tray</button></div></div>`;
+};
+const REQF=[["name","your name"],["email","email address"],["phone","phone number"]];
+const missing=()=>{const m=[];if(!S.a.pot)m.push("your pot");else if(total()!==pot().meals)m.push("fill your pot");
+ DISHIDS.filter(id=>S.counts[id]>0).forEach(id=>{if(!reqOK(id))m.push(`${SHORT[id]} choices`)});
+ if(!budgetVal())m.push("your budget");REQF.forEach(([k,l])=>{if(!String(S.a[k]||"").trim())m.push(l)});if(!S.a.mode)m.push("delivery or pickup");if(S.a.mode==="Delivery to my address"&&!String(S.a.addr||"").trim())m.push("delivery address");return m};
+const orderNo=()=>{if(!S.orderNo){const d=new Date(),ch="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let r="";for(let i=0;i<4;i++)r+=ch[Math.floor(Math.random()*ch.length)];S.orderNo=`RP-${String(d.getDate()).padStart(2,"0")}${String(d.getMonth()+1).padStart(2,"0")}-${r}`;S.orderAt=d.toISOString();save()}return S.orderNo};
+const summary=()=>{
+ const no=orderNo(),at=new Date(S.orderAt||Date.now());
+ const L=[`${BRAND.toUpperCase()} ORDER RECEIPT`,`Order number: ${no}`,`Placed: ${at.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}, ${at.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}`,`Status: Awaiting payment`,""],a=S.a,m=match();
+ const add=(k,v)=>{if(v!==undefined&&v!==""&&v!==null)L.push(`${k}: ${v}`)};
+ add("Pot chosen",pot()?`${pot().name} (${pot().meals} meals)`:"");add("Budget",budgetVal()?money(budgetVal()):"");
+ if(m&&!m.short){add("Matched pot",`${m.target.name}, ${m.target.meals} meals at ${m.size} L each`);add("Total",money(budgetVal()))}
+ const counts=m&&!m.short?m.counts:S.counts;
+ DISHIDS.filter(id=>counts[id]>0).forEach(id=>{const s=SECT.find(x=>x.id===id),c=counts[id];L.push("",`${s.name.toUpperCase()}: ${c} meal${c>1?"s":""}${m&&!m.short?` (${c*m.size} L)`:""}`);DISHES[id].groups.forEach(g=>g.qs.filter(qShown).forEach(q=>add(q.q.replace("?",""),val(q))));if(!done(s))L.push("(No preferences saved; cook the Rocky Pot way)")});
+ L.push("","MY DETAILS");[["name","Name"],["email","Email"],["phone","Phone"],["mode","Delivery method"],["addr","Address"],["access","Access"],["date","Needed by"],["notes","Notes"]].forEach(([k,l])=>add(l,a[k]));
+ L.push("",`Please confirm order ${no} and send the account details for payment. Please use ${no} as the payment reference. Thank you!`);
+ return L.join("\n");
+};
+
+const rcptData=()=>{const m=match(),ok=m&&!m.short,counts=ok?m.counts:S.counts,at=new Date(S.orderAt||Date.now());
+ const items=DISHIDS.filter(id=>counts[id]>0).map(id=>{const s=SECT.find(x=>x.id===id),c=counts[id],prefs=[];DISHES[id].groups.forEach(g=>g.qs.filter(qShown).forEach(q=>{const v=val(q);if(v)prefs.push(v)}));return{name:s.name,c,l:ok?c*m.size:null,prefs}});
+ const a=S.a;return{no:orderNo(),date:at.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+", "+at.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),
+  pot:ok?`${m.target.name} · ${m.target.meals} meals at ${m.size} L`:(pot()?`${pot().name} · ${pot().meals} meals`:""),items,price:ok?budgetVal():null,
+  who:[a.name,a.phone,a.email].filter(Boolean),mode:a.mode||"",addr:a.mode==="Delivery to my address"?(a.addr||""):"",date2:a.date||""}};
+const rcptHTML=d=>`<div class="rc-head"><span class="rc-logo">Rocky <i>Pot</i></span><small>The Traditional</small></div>
+ <p class="rc-kick">Order receipt</p><p class="rc-no">${esc(d.no)}</p><p class="rc-date">${esc(d.date)} · <b>Awaiting payment</b></p>
+ ${d.pot?`<p class="rc-pot">${esc(d.pot)}</p>`:""}
+ <ul class="rc-items">${d.items.map(i=>`<li><div><b>${esc(i.name)}</b>${i.prefs.length?`<small>${esc(i.prefs.join(" · "))}</small>`:""}</div><span>${i.c} × ${i.l?`<em>${i.l} L</em>`:""}</span></li>`).join("")}</ul>
+ ${d.price?`<div class="rc-total"><span>Total</span><b>${money(d.price)}</b></div>`:""}
+ <div class="rc-who">${d.who.map(esc).join("<br>")}${d.mode?`<br>${esc(d.mode)}`:""}${d.addr?`<br>${esc(d.addr)}`:""}${d.date2?`<br>Needed by ${esc(d.date2)}`:""}</div>
+ <p class="rc-foot">Pay with reference <b>${esc(d.no)}</b> once we confirm.</p>`;
+function rcptCanvas(d){const W=720,P=48,c=document.createElement("canvas"),x=c.getContext("2d");const serif='"DM Serif Display", Georgia, serif',sans='Poppins, system-ui, sans-serif';
+ const wrap=(t,f,maxW)=>{x.font=f;const w=String(t).split(" "),out=[];let line="";w.forEach(word=>{const tr=line?line+" "+word:word;if(x.measureText(tr).width>maxW&&line){out.push(line);line=word}else line=tr});if(line)out.push(line);return out};
+ const ops=[];let y=P;const add=(fn,h)=>{ops.push([fn,y]);y+=h};
+ add((Y)=>{x.font=`40px ${serif}`;x.fillStyle="#1b1a18";x.fillText("Rocky",P,Y+34);const w=x.measureText("Rocky ").width;x.fillStyle="#c8282b";x.fillText("Pot",P+w,Y+34);x.font=`500 15px ${sans}`;x.fillStyle="#76716b";x.textAlign="right";x.fillText("The Traditional",W-P,Y+30);x.textAlign="left"},64);
+ add(Y=>{x.fillStyle="#c8282b";x.font=`600 14px ${sans}`;x.fillText("ORDER RECEIPT",P,Y+14)},26);
+ add(Y=>{x.fillStyle="#c8282b";x.font=`52px ${serif}`;x.fillText(d.no,P,Y+48)},62);
+ add(Y=>{x.fillStyle="#76716b";x.font=`15px ${sans}`;x.fillText(d.date+"  ·  Awaiting payment",P,Y+16)},38);
+ if(d.pot)add(Y=>{x.fillStyle="#1b1a18";x.font=`600 17px ${sans}`;x.fillText(d.pot,P,Y+18)},36);
+ add(Y=>{x.strokeStyle="#e2dfdb";x.setLineDash([6,6]);x.beginPath();x.moveTo(P,Y);x.lineTo(W-P,Y);x.stroke();x.setLineDash([])},20);
+ d.items.forEach(i=>{const pl=i.prefs.length?wrap(i.prefs.join(" · "),`14px ${sans}`,W-2*P-140):[];
+  add(Y=>{x.fillStyle="#1b1a18";x.font=`600 18px ${sans}`;x.fillText(i.name,P,Y+20);x.textAlign="right";x.font=`26px ${serif}`;x.fillText(`${i.c} ×${i.l?"  "+i.l+" L":""}`,W-P,Y+24);x.textAlign="left";x.fillStyle="#76716b";x.font=`14px ${sans}`;pl.forEach((l,k)=>x.fillText(l,P,Y+44+k*20))},34+pl.length*20+14)});
+ add(Y=>{x.strokeStyle="#e2dfdb";x.setLineDash([6,6]);x.beginPath();x.moveTo(P,Y);x.lineTo(W-P,Y);x.stroke();x.setLineDash([])},24);
+ if(d.price)add(Y=>{x.fillStyle="#1b1a18";x.font=`16px ${sans}`;x.fillText("Total",P,Y+26);x.textAlign="right";x.font=`36px ${serif}`;x.fillStyle="#c8282b";x.fillText(money(d.price),W-P,Y+30);x.textAlign="left"},56);
+ const who=[...d.who,d.mode,d.addr,d.date2?"Needed by "+d.date2:""].filter(Boolean).flatMap(t=>wrap(t,`15px ${sans}`,W-2*P));
+ add(Y=>{x.fillStyle="#1b1a18";x.font=`15px ${sans}`;who.forEach((l,k)=>x.fillText(l,P,Y+18+k*23))},who.length*23+22);
+ add(Y=>{x.fillStyle="#fbeaea";x.beginPath();x.roundRect(P,Y,W-2*P,52,14);x.fill();x.fillStyle="#c8282b";x.font=`600 15px ${sans}`;x.fillText(`Pay with reference ${d.no} once we confirm.`,P+18,Y+32)},52);
+ const H=y+P,R=2;c.width=W*R;c.height=H*R;x.scale(R,R);x.fillStyle="#fbfaf9";x.fillRect(0,0,W,H);x.fillStyle="#c8282b";x.fillRect(0,0,W,8);
+ ops.forEach(([fn,Y])=>{x.save();fn(Y);x.restore()});return c}
+const caption=()=>{const d=rcptData(),a=S.a;return [`Rocky Pot order receipt`,`Order number: ${d.no}`,a.name?`Name: ${a.name}`:"",a.phone?`Phone: ${a.phone}`:"",d.price?`Total: ${money(d.price)}`:"","",`Please confirm order ${d.no} and send the account details for payment.`].filter((l,i,arr)=>l||arr[i-1]).join("\n")};
+const saveRc=async blob=>{const fn=`Rocky Pot ${orderNo()}.png`;try{const dl=window.claude&&await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:blob});return true}}catch(err){}try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(err){return false}};
+const waLink=()=>`https://wa.me/${VENDOR_WHATSAPP}?text=${encodeURIComponent(caption()+"\n\n(Receipt picture attached)")}`;
+let rcFile=null;const prepRc=async()=>{rcFile=null;const blob=await rcptBlob();rcFile=new File([blob],`Rocky Pot ${orderNo()}.png`,{type:"image/png"})};
+const rcptBlob=async()=>{try{await document.fonts.ready}catch(e){}return new Promise(r=>rcptCanvas(rcptData()).toBlob(r,"image/png"))};
+
+document.addEventListener("click",e=>{const a=e.target.closest("#sendRc");if(!a)return;
+ const m=missing();if(m.length){e.preventDefault();$("copied").textContent=`Before sending, please add: ${m.join(", ")}.`;return}
+ a.href=waLink();S.sent=S.orderNo;save();
+ if(rcFile)saveRc(rcFile);
+ $("copied").textContent="WhatsApp is opening with our number. Your receipt picture is saved: attach it (📎) in the chat and send.";
+});
+/* ---------- main view ---------- */
+const track=$("track");let shown=-1;
+const cardsOf=s=>s.dish?[{type:"dish"}]:s.cards;
+const stripStatus=s=>{const n=S.counts[s.id]||0;if(!S.a.pot)return["","Pick a pot to add"];if(!n)return["no","Tap to choose & add"];return done(s)?["yes",`${n} in tray · customised`]:["",`${n} in tray · tap to customise`]};
+const stripFocus=()=>{const on=$("row").querySelector(".dc.on");if(on){const r=$("row");r.scrollTo({left:on.offsetLeft-r.offsetLeft-40,behavior:"smooth"})}};
+const strip=()=>{const full=pot()&&total()>=pot().meals;$("row").innerHTML=DI.map(i=>{const s=SECT[i],[c,t]=stripStatus(s),n=S.counts[s.id]||0;return `<div class="dc ${i===S.sec?"on":""}"><button type="button" class="dcmain" data-open="${s.id}"><span class="pic">${pic(s,1)}</span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small><span class="st ${c}">${esc(t)}${c==="yes"?" ✓":""}</span></button><span class="add ${n?"has":""}">${n?`<button type="button" data-rem="${s.id}" aria-label="Remove one ${esc(s.name)}">−</button><span>${n}</span>`:""}<button type="button" data-add="${s.id}" aria-label="Add ${esc(s.name)} to tray" ${full?'aria-disabled="true"':""}>+</button></span></div>`}).join("")};
+const tableHTML=w=>{const p=pot(),n=p?p.meals:4,sl=[];DISHIDS.forEach(id=>{for(let k=0;k<(S.counts[id]||0);k++)sl.push(id)});let pl="";for(let i=0;i<n;i++)pl+=`<img class="${sl[i]?"":"ghost"}" src="img/${sl[i]?photoOf(sl[i]):DISHIDS[i%DISHIDS.length]}.webp" alt="" style="--a:${(i*360/n).toFixed(2)}deg;--d:${w?i*70:0}ms">`;return `<span class="rt ${w?"whirl":""} ${p?"":"idle"}" style="--s:${n>6?22:n>4?24:26}%;--t:-${(36/(n>6?22:n>4?24:26)*100).toFixed(1)}%"><span class="rt-spin">${pl}</span><span class="rt-mid"><b>${p?p.meals:"?"}</b><small>${p?esc(p.name):"Pick a pot"}</small></span></span>`};
+const show=()=>{
+ const s=SECT[S.sec];
+ if(shown!==S.sec){const b=$("bowl");b.innerHTML=s.id==="pot"?tableHTML():pic(s);b.classList.remove("in");void b.offsetWidth;b.classList.add("in");
+  b.classList.toggle("tap",!!s.dish);b.disabled=!s.dish;b.setAttribute("aria-label",s.dish?`Customise ${s.name}`:s.name);
+  $("gars").innerHTML=GSET[s.id].map((g,i)=>`<div class="gar" style="left:${GPOS[i][0]};top:${GPOS[i][1]}" aria-hidden="true">${G[g]}</div>`).join("");
+  document.documentElement.style.setProperty("--glow",GLOW[s.id]);shown=S.sec}
+ $("tapme").hidden=!(s.dish&&pot());
+ const p=pot(),e=estimate(),n=S.counts[s.id]||0;
+ $("badge").innerHTML=s.dish?(!p?`<b>On every pot</b><span>Pick your pot first</span>`:!n?`<b>Not in your tray</b>Tap + below to add it`:`<b>${n} meal${n>1?"s":""}</b><span>${done(s)?"Customised":"Make it your way"}</span>`):(p?`<b>${esc(p.name)}</b><span>${e?money(e):`${total()} / ${p.meals} meals`}</span>`:`<b>Step ${S.sec+1} of ${SECT.length}</b><span>${esc(SHORT[s.id])}</span>`);
+ $("est").textContent=e?`· ${money(e)}`:"";
+};
+let picked=false; // table & meals appear only after a package is tapped in this visit
+const render=()=>{document.body.classList.toggle("nopot",!picked);document.body.classList.toggle("nostrip",SECT[S.sec].id!=="pot");
+ const s=SECT[S.sec],cs=cardsOf(s);S.card=Math.min(S.card,cs.length-1);
+ $("nav").innerHTML=SECT.map((x,i)=>x.dish&&!(S.counts[x.id]>0)&&i!==S.sec?"":`<button type="button" data-sec="${i}" class="${i===S.sec?"on":""} ${outPot(x)?"skip":""}" ${i===S.sec?'aria-current="step"':""}>${SHORT[x.id]}</button>`).join("");
+ $("kick").textContent=s.dish?(pot()?`In your ${pot().name}`:"On the menu"):"Your order";const fillV=s.id==="pot"&&S.card===1&&pot();$("title").textContent=fillV?"Fill your pot":s.name;$("sub").textContent=fillV?"":s.sub;$("sub").hidden=!!fillV;
+ track.innerHTML=s.dish?dishCard(s):cs.map((c,i)=>`<div class="card" data-ci="${i}"><h2>${esc(c.q)}</h2>${c.help?`<p class="help">${esc(c.help)}</p>`:""}${body(c)}</div>`).join("");
+ if(s.id==="send"){const t=summary();$("rcpt").innerHTML=rcptHTML(rcptData());$("sendRc").href=waLink();prepRc()}
+ track.style.scrollBehavior="auto";track.scrollLeft=S.card*track.clientWidth;track.style.scrollBehavior="";fitTrack();
+ dots();show();strip();if(SECT[S.sec].dish)stripFocus();save();
+ $("nav").querySelector(".on")?.scrollIntoView({block:"nearest",inline:"center"});
+};
+const nextSecIdx=(i,d)=>{let j=i+d;while(SECT[j]&&SECT[j].dish)j+=d;return j};
+const dots=()=>{const n=cardsOf(SECT[S.sec]).length;$("dots").innerHTML=n>1?Array.from({length:n},(_,i)=>`<i class="${i<=S.card?"on":""}"></i>`).join(""):"";
+ const last=S.sec===SECT.length-1;$("next").style.display=last?"none":"";$("prev").style.visibility=S.sec||S.card?"visible":"hidden";
+ const nx=SECT[nextSecIdx(S.sec,1)]||SECT[S.sec];const id=SECT[S.sec].id;
+ $("next").textContent=(id==="budget"&&S.card===0)?"See my pot":(id==="pot"&&S.card===0&&pot())?`Continue with ${pot().name}`:S.card>=n-1?(id==="budget"?"Looks good":nx.id==="send"?"Review order":`Next: ${SHORT[nx.id]}`):"Next";$("err").textContent=""};
+const toCard=i=>{S.card=i;track.scrollTo({left:i*track.clientWidth});fitTrack();dots();save()};
+const toSec=(i,card)=>{S.sec=Math.max(0,Math.min(SECT.length-1,i));S.card=card==="last"?cardsOf(SECT[S.sec]).length-1:0;render()};
+const checkCard=()=>{const s=SECT[S.sec];
+ if(s.dish){if(!inPot(s))return "";if(!reqOK(s.id))return "Tap the dish to choose its protein and spice level.";return ""}
+ const c=s.cards[S.card];
+ if(c.type==="pot"&&!S.a.pot)return "Pick a pot to continue.";
+ if(c.type==="fill"&&total()!==pot().meals){const r=pot().meals-total();return `Add ${r} more meal${r>1?"s":""} to your tray. Tap + on the dishes below.`}
+ if(c.type==="budget"&&!budgetVal())return "Choose your budget to continue.";
+ if(c.type==="budget"&&budgetVal()<MIN_BUDGET)return `Our pots start from ${money(MIN_BUDGET)}. Enter ${money(MIN_BUDGET)} or more.`;
+ if(c.id==="addrc"&&S.a.mode==="Delivery to my address"&&!String(S.a.addr||"").trim())return "Please add your delivery address.";
+ if(c.type==="fields"){const m=c.f.filter(f=>f[3]&&!String(S.a[f[0]]||"").trim());if(m.length)return "Please fill in the fields marked *."}
+ if(c.req&&!S.a[c.id])return "Please choose one to continue.";return ""};
+const next=()=>{const e=checkCard();if(e){$("err").textContent=e;return}const n=cardsOf(SECT[S.sec]).length;
+ if(S.a.pot)picked=true;
+ if(S.card<n-1){render();toCard(S.card+1);if(SECT[S.sec].id==="pot"&&S.card===1&&innerWidth<=900)setTimeout(()=>document.querySelector(".strip").scrollIntoView({behavior:"smooth",block:"start"}),400);return}
+ if(SECT[S.sec].id==="budget"){const m=match();if(m&&!m.short&&m.moved){S.a.pot=m.target.id;S.counts=m.counts}}
+ toSec(nextSecIdx(S.sec,1))};
+const prev=()=>{if(S.card>0)toCard(S.card-1);else if(S.sec>0)toSec(nextSecIdx(S.sec,-1),"last")};
+$("next").addEventListener("click",next);$("prev").addEventListener("click",prev);
+$("toReview").addEventListener("click",()=>toSec(SECT.length-1));
+const dishStep=d=>{const list=DI.filter(i=>!S.a.pot||(S.counts[SECT[i].id]||0)>0);if(!list.length)return;const pos=list.indexOf(S.sec);toSec(pos<0?(d>0?list[0]:list[list.length-1]):list[(pos+d+list.length)%list.length])};
+const rowScroll=d=>{const r=$("row"),c=r.querySelector(".dc");r.scrollBy({left:d*((c?c.offsetWidth:240)+18)*2,behavior:"smooth"})};
+$("dPrev").addEventListener("click",()=>rowScroll(-1));$("dNext").addEventListener("click",()=>rowScroll(1));
+$("bowl").addEventListener("click",()=>{const s=SECT[S.sec];if(s.dish)openDish(s.id)});
+let st;track.addEventListener("scroll",()=>{clearTimeout(st);st=setTimeout(()=>{const i=Math.round(track.scrollLeft/track.clientWidth);if(i!==S.card){S.card=i;fitTrack();dots();save()}},90)});
+
+/* ---------- dish pop-up ---------- */
+const ov=$("ov"),mbody=$("mbody");let openId=null,lastFocus=null;
+const openDish=id=>{
+ const i=SECT.findIndex(s=>s.id===id),s=SECT[i],d=DISHES[id];
+ if(!pot()){toSec(0);S.card=0;render();$("err").textContent="Pick your pot first, then choose your dishes.";return}
+ if(S.sec!==i&&SECT[S.sec].id!=="pot"){S.sec=i;S.card=0;render()}
+ openId=id;lastFocus=document.activeElement;const n=S.counts[id]||0,full=total()>=pot().meals;
+ $("mpic").innerHTML=`${pic(s)}<small>${BRAND}, the traditional</small><h2 id="mTitle">${esc(s.name)}</h2><p>${n?`${n} in your tray`:`Choose your preferences, then add it to your ${esc(pot().name)}`}</p>`;
+ $("mAdd").textContent=n?"Save changes":"Add to tray";$("mMore").hidden=!n||full;
+ $("mtabs").innerHTML=d.groups.map((g,k)=>`<button type="button" data-jump="${k}" class="${k?"":"on"}">${esc(g.g)}</button>`).join("");
+ const mRender=()=>{mbody.innerHTML=d.groups.map((g,k)=>`<section class="grp" id="grp${k}"><h3>${ICON[g.ic]}${esc(g.g)}</h3>${g.qs.filter(qShown).map(q=>`<div class="q"><h4>${esc(q.q)}${q.req?' <span class="req">*</span>':""}</h4>${q.help?`<p class="help">${esc(q.help)}</p>`:""}${body(q)}</div>`).join("")}</section>`).join("");};mRender();mbody._r=mRender;
+ $("merr").textContent="";
+ $("ikick").textContent=`${BRAND} · ${pot().name}`;$("iTitle").textContent=s.name;$("isub").textContent=n?`${n} in your tray. Change your choices or add another.`:`Choose your preferences, then add it to your tray.`;
+ $("dpic").innerHTML="";document.body.classList.add("editing");dishPic();mbody.style.scrollBehavior="auto";mbody.scrollLeft=0;mbody.style.scrollBehavior="";slide=0;sro.disconnect();grpEls().forEach(g=>sro.observe(g));markSlide();
+ const top=$("inl").getBoundingClientRect().top+scrollY-(innerWidth<=820?260:90);scrollTo({top:Math.max(0,innerWidth<=820?0:top),behavior:"smooth"});$("mClose").focus({preventScroll:true});
+};
+const closeDish=()=>{document.body.classList.remove("editing");openId=null;render();if(SECT[S.sec].id==="pot"){const b=$("bowl");b.classList.remove("in");void b.offsetWidth;b.classList.add("in")}lastFocus&&lastFocus.focus&&lastFocus.focus()};
+{const inl=$("inl"),dlg=ov.querySelector(".dlg");inl.querySelector(".ihead").appendChild($("mClose"));inl.appendChild(dlg.querySelector(".mright"));inl.appendChild(dlg.querySelector(".mfoot"))}
+let anT=null,slide=0;
+const grpEls=()=>[...mbody.querySelectorAll(".grp")];
+const fitSlide=()=>{const g=grpEls()[slide];if(g)mbody.style.height=g.offsetHeight+16+"px"};
+const markSlide=()=>{const gs=grpEls(),d=openId&&DISHES[openId];$("mtabs").querySelectorAll("button").forEach((b,k)=>b.classList.toggle("on",k===slide));$("mBack").hidden=slide===0;const nx=d&&d.groups[slide+1];$("mStep").hidden=!nx;if(nx)$("mStep").textContent=`Next: ${nx.g}`;fitSlide();const t=$("mtabs").querySelector(".on");if(t)t.scrollIntoView({block:"nearest",inline:"nearest"})};
+const goSlide=k=>{const gs=grpEls();k=Math.max(0,Math.min(gs.length-1,k));slide=k;mbody.scrollTo({left:gs[k].offsetLeft-mbody.offsetLeft});markSlide()};
+const sro=new ResizeObserver(()=>fitSlide());
+const autoNext=b=>{clearTimeout(anT);const g=b.closest(".grp");if(!g||!openId)return;const k=+g.id.replace("grp",""),grp=DISHES[openId].groups[k],nx=$("grp"+(k+1));if(!grp||!nx)return;
+ const qs=grp.qs.filter(qShown),req=qs.filter(q=>q.req);if(req.length?!req.every(q=>{const v=S.a[q.id];return Array.isArray(v)?v.length:v!=null&&v!==""}):!!b.dataset.m)return;
+ if(req.length&&!req.some(q=>q.id===b.dataset.k))return;
+ anT=setTimeout(()=>{if(!openId||!nx.isConnected||slide!==k)return;goSlide(k+1)},b.dataset.m?1100:400)};
+const dishPic=()=>{if(!openId)return;const src=`img/${photoOf(openId)}.webp`,cur=$("dpic").querySelector("img");if(cur&&cur.getAttribute("src")===src)return;$("dpic").innerHTML=`<img src="${src}" alt="" width="480" height="480">`};
+$("mClose").addEventListener("click",closeDish);
+ov.addEventListener("click",e=>{if(e.target===ov)closeDish()});
+const trayAdd=id=>{if(total()>=pot().meals){$("merr").textContent=`Your tray is full (${pot().meals} meals). Take one out to swap.`;return false}S.counts[id]=(S.counts[id]||0)+1;return true};
+$("mAdd").addEventListener("click",()=>{if(!reqOK(openId)){$("merr").textContent="Choose the options marked * first, then add to your tray.";return}if(!(S.counts[openId]>0)&&!trayAdd(openId))return;S.dish[openId]="yes";save();const onPot=SECT[S.sec].id==="pot";closeDish();if(onPot)$("bowl").innerHTML=tableHTML()});
+$("mMore").addEventListener("click",()=>{if(!reqOK(openId)){$("merr").textContent="Choose the options marked * first.";return}if(!trayAdd(openId))return;S.dish[openId]="yes";save();const onPot=SECT[S.sec].id==="pot";closeDish();if(onPot)$("bowl").innerHTML=tableHTML()});
+mbody.addEventListener("scroll",()=>{if(!document.body.classList.contains("editing"))return;const w=mbody.clientWidth||1,k=Math.round(mbody.scrollLeft/w);if(k!==slide){slide=k;markSlide()}});
+$("mStep").addEventListener("click",()=>goSlide(slide+1));$("mBack").addEventListener("click",()=>goSlide(slide-1));
+document.addEventListener("keydown",e=>{
+ if(openId){if(e.key==="Escape")closeDish();return;if(e.key==="Tab"){const f=[...ov.querySelectorAll("button,input,textarea,a[href]")].filter(x=>!x.disabled&&x.offsetParent);const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}return}
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")prev()});
+
+/* ---------- inputs ---------- */
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.sec){toSec(+b.dataset.sec);return}
+ if(b.dataset.open){openDish(b.dataset.open);return}
+ if(b.dataset.tofill){S.sec=0;S.card=1;render();return}
+ if(b.dataset.pot){picked=true;if(S.sent&&S.sent===S.orderNo){delete S.orderNo;delete S.orderAt;delete S.sent}const p=POTS.find(x=>x.id===b.dataset.pot);if(S.a.pot!==p.id){S.a.pot=p.id;S.counts={}}save();render();$("bowl").innerHTML=tableHTML(1);setTimeout(()=>{if(innerWidth<=820){track.style.scrollBehavior="auto";scrollTo({top:0})}toCard(1);render();track.style.scrollBehavior=""},250);return}
+ if(b.dataset.add){const id=b.dataset.add;if(!pot()){toSec(0);$("err").textContent="Pick your pot first, then add meals to your tray.";return}if(total()>=pot().meals){$("err").textContent=`Your tray is full (${pot().meals} meals). Take one out to swap.`;return}if(!(S.dish[id]==="yes"&&reqOK(id))){openDish(id);return}S.counts[id]=(S.counts[id]||0)+1;save();render();if(SECT[S.sec].id==="pot")$("bowl").innerHTML=tableHTML();return}
+ if(b.dataset.rem){const id=b.dataset.rem;if(!(S.counts[id]>0))return;S.counts[id]--;save();render();if(SECT[S.sec].id==="pot")$("bowl").innerHTML=tableHTML();return}
+ if(b.dataset.changepot){toCard(0);return}
+ if(b.dataset.godishes){document.querySelector(".strip").scrollIntoView({behavior:"smooth",block:"start"});return}
+
+ if(b.dataset.bud){S.a.budget=b.dataset.bud==="custom"?"custom":+b.dataset.bud;save();render();if(S.a.budget==="custom")setTimeout(()=>$("budgetAmt")?.focus(),50);return}
+ if(b.dataset.copydiet){const src=S.a[b.dataset.copydiet]||[];DISHIDS.forEach(id=>S.a[id+"_diet"]=[...src]);save();b.textContent="Done: applied to every dish";return}
+ if(b.dataset.jump){goSlide(+b.dataset.jump);return}
+ if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;if(b.dataset.m){const cur=S.a[k]||[];S.a[k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];b.setAttribute("aria-pressed",S.a[k].includes(v))}else{S.a[k]=S.a[k]===v?undefined:v;b.parentElement.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===S.a[k]))}if(/_type$/.test(k)&&openId&&mbody._r){mbody._r();mbody.style.scrollBehavior="auto";const g=grpEls()[slide];if(g)mbody.scrollLeft=g.offsetLeft-mbody.offsetLeft;mbody.style.scrollBehavior="";sro.disconnect();grpEls().forEach(x=>sro.observe(x));fitSlide()}if(/_type$/.test(k)&&openId){const im=$("mpic").querySelector("img");if(im)im.src=`img/${photoOf(openId)}.webp`}
+  save();if(openId){$("merr").textContent="";dishPic();autoNext(b)}if(!openId&&!b.dataset.m&&S.a[k]&&track.contains(b))setTimeout(next,320);return}
+ if(b.id==="saveRc"){const ok=await saveRc(await rcptBlob());$("copied").textContent=ok?"Receipt picture saved.":"Couldn’t save the picture here. Take a screenshot of the receipt instead.";return}
+ if(b.id==="copy"){try{await navigator.clipboard.writeText(summary());$("copied").textContent="Copied. Paste it into a message or email to us."}catch(err){$("copied").textContent="Couldn’t copy automatically. Select the text above and copy it."}}
+});
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.f)S.a[t.dataset.f]=t.value;
+ save();if(t.dataset.f==="budgetAmt")show()});
+function fitTrack(){const c=track.children[S.card];if(!c)return;track.style.height=c.offsetHeight+"px";cro.disconnect();cro.observe(c)}
+const cro=new ResizeObserver(()=>{const c=track.children[S.card];if(c)track.style.height=c.offsetHeight+"px"});
+const ro=new ResizeObserver(()=>{track.style.scrollBehavior="auto";track.scrollLeft=S.card*track.clientWidth;track.style.scrollBehavior=""});ro.observe(track);
+render();
+}
+</script>
+</body>
+</html>
