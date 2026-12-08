@@ -1,7 +1,7 @@
 // POST /api/orders — called by the order page when a customer taps "Send receipt on WhatsApp".
 import { ensureSchema, json, clip, num } from "../_lib/rp.js";
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB) return json({ ok: false, error: "Orders database not connected" }, 503);
   const len = +(request.headers.get("content-length") || 0);
   if (len > 20000) return json({ ok: false, error: "Too large" }, 413);
@@ -27,6 +27,7 @@ export async function onRequestPost({ request, env }) {
     items: JSON.stringify(items), receipt: clip(b.receipt, 6000)
   };
   await ensureSchema(env.DB);
+  const before = await env.DB.prepare(`SELECT status FROM orders WHERE no=?1`).bind(no).first();
   // A customer who goes back and re-sends the same order updates it, until you've marked it paid.
   await env.DB.prepare(`INSERT INTO orders (no, created_at, updated_at, status, name, phone, email, mode, addr, needed, notes, pot, budget, total, items, receipt)
     VALUES (?1, ?2, ?2, 'awaiting', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
@@ -34,7 +35,41 @@ export async function onRequestPost({ request, env }) {
     WHERE orders.status='awaiting'`)
     .bind(row.no, row.now, row.name, row.phone, row.email, row.mode, row.addr, row.needed, row.notes, row.pot, row.budget, row.total, row.items, row.receipt)
     .run();
+  if (!before || before.status === "awaiting") {
+    const mail = sendOrderEmail(env, request, { ...row, items }, !before).catch(() => {});
+    if (waitUntil) waitUntil(mail); else await mail;
+  }
   return json({ ok: true, no });
 }
 
 export const onRequest = () => json({ ok: false, error: "Method not allowed" }, 405, { allow: "POST" });
+
+// Email you about a new (or changed) order. Needs RESEND_API_KEY and ORDER_EMAIL; skips quietly otherwise.
+async function sendOrderEmail(env, request, o, isNew) {
+  if (!env.RESEND_API_KEY || !env.ORDER_EMAIL) return;
+  const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = n => (n ? "£" + n : "");
+  const admin = new URL("/admin/", request.url).href;
+  const dishes = o.items.map(i => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee"><b>${e(i.name)}</b> × ${e(i.count)}${i.litres ? ` · ${e(i.litres)} L` : ""}${i.prefs.length ? `<br><span style="color:#76716b;font-size:13px">${i.prefs.map(e).join(" · ")}</span>` : ""}</td></tr>`).join("");
+  const line = (k, v) => (v ? `<tr><td style="padding:3px 12px 3px 0;color:#76716b">${k}</td><td style="padding:3px 0">${e(v)}</td></tr>` : "");
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#1b1a18">
+<p style="margin:0;color:#c8282b;font-weight:bold;letter-spacing:.1em;font-size:12px">ROCKY POT · ${isNew ? "NEW ORDER" : "ORDER UPDATED BY CUSTOMER"}</p>
+<h1 style="margin:6px 0 4px;font-size:28px">${e(o.no)} ${o.total ? `· ${money(o.total)}` : ""}</h1>
+<p style="margin:0 0 16px;color:#76716b">${e(o.pot)}</p>
+<table style="border-collapse:collapse;font-size:15px;margin-bottom:14px">${line("Name", o.name)}${line("Phone", o.phone)}${line("Email", o.email)}${line("Method", o.mode)}${line("Address", o.addr)}${line("Needed by", o.needed)}${line("Notes", o.notes)}</table>
+<table style="border-collapse:collapse;width:100%;font-size:15px">${dishes}</table>
+<p style="margin:22px 0"><a href="${admin}" style="background:#c8282b;color:#fff;text-decoration:none;padding:12px 22px;border-radius:99px;font-weight:bold">Open your orders</a></p>
+<p style="color:#76716b;font-size:13px">The customer has been sent to WhatsApp with this order. Confirm it there and send your payment details.</p></div>`;
+  const text = [`${isNew ? "New order" : "Order updated"} ${o.no} ${money(o.total)}`, o.pot, "", `Name: ${o.name}`, `Phone: ${o.phone}`, `Method: ${o.mode}`, o.addr ? `Address: ${o.addr}` : "", "", ...o.items.map(i => `${i.name} x ${i.count}${i.prefs.length ? " (" + i.prefs.join(", ") + ")" : ""}`), "", admin].filter(l => l !== undefined).join("\n");
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: env.ORDER_FROM || "Rocky Pot Orders <onboarding@resend.dev>",
+      to: env.ORDER_EMAIL.split(",").map(s => s.trim()).filter(Boolean),
+      reply_to: o.email || undefined,
+      subject: `${isNew ? "New order" : "Order updated"} ${o.no}${o.total ? " · " + money(o.total) : ""}${o.name ? " · " + o.name : ""}`,
+      html, text
+    })
+  });
+}
