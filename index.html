@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f2f1ef">
-<title>Rocky Pot Orders</title>
+<title>Rocky Pot · Order your pot</title>
+<meta name="description" content="Rocky Pot, the traditional. Order Nigerian dishes cooked fresh in bulk pots in London: jollof, egusi, stew, pepper soup and more. Order on WhatsApp.">
+<meta property="og:title" content="Rocky Pot · The Traditional">
+<meta property="og:description" content="Fill your pot with Nigerian favourites, cooked fresh to order in London. Order on WhatsApp.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Serif+Display&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -748,13 +753,17 @@ function rcptCanvas(d){const W=720,P=48,c=document.createElement("canvas"),x=c.g
  ops.forEach(([fn,Y])=>{x.save();fn(Y);x.restore()});return c}
 const caption=()=>{const d=rcptData(),a=S.a;return [`Rocky Pot order receipt`,`Order number: ${d.no}`,a.name?`Name: ${a.name}`:"",a.phone?`Phone: ${a.phone}`:"",d.price?`Total: ${money(d.price)}`:"","",`Please confirm order ${d.no} and send the account details for payment.`].filter((l,i,arr)=>l||arr[i-1]).join("\n")};
 const saveRc=async blob=>{const fn=`Rocky Pot ${orderNo()}.png`;try{const dl=window.claude&&await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:blob});return true}}catch(err){}try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(err){return false}};
+const sendToKitchen=()=>{try{if(/claude\.ai|claudeusercontent|^$/.test(location.hostname))return;const d=rcptData(),a=S.a;
+ const body={no:d.no,pot:d.pot,budget:budgetVal()||null,total:d.price||null,items:d.items.map(i=>({name:i.name,count:i.c,litres:i.l,prefs:i.prefs})),
+  customer:{name:a.name||"",phone:a.phone||"",email:a.email||""},mode:a.mode||"",addr:a.mode==="Delivery to my address"?[a.addr,a.access].filter(Boolean).join(" · "):"",needed:a.date||"",notes:a.notes||"",receipt:summary(),website:""};
+ fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),keepalive:true}).catch(()=>{})}catch(e){}};
 const waLink=()=>`https://wa.me/${VENDOR_WHATSAPP}?text=${encodeURIComponent(caption()+"\n\n(Receipt picture attached)")}`;
 let rcFile=null;const prepRc=async()=>{rcFile=null;const blob=await rcptBlob();rcFile=new File([blob],`Rocky Pot ${orderNo()}.png`,{type:"image/png"})};
 const rcptBlob=async()=>{try{await document.fonts.ready}catch(e){}return new Promise(r=>rcptCanvas(rcptData()).toBlob(r,"image/png"))};
 
 document.addEventListener("click",e=>{const a=e.target.closest("#sendRc");if(!a)return;
  const m=missing();if(m.length){e.preventDefault();$("copied").textContent=`Before sending, please add: ${m.join(", ")}.`;return}
- a.href=waLink();S.sent=S.orderNo;save();
+ a.href=waLink();S.sent=S.orderNo;save();sendToKitchen();
  if(rcFile)saveRc(rcFile);
  $("copied").textContent="WhatsApp is opening with our number. Your receipt picture is saved: attach it (📎) in the chat and send.";
 });
