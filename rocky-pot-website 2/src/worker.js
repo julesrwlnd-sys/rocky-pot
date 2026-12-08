@@ -9,10 +9,10 @@ import * as one from "../functions/api/admin/orders/[no].js";
 import { checkSession, json } from "../functions/_lib/rp.js";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
-      if (p === "/api/orders") return m === "POST" ? orders.onRequestPost({ request, env }) : orders.onRequest();
+      if (p === "/api/orders") return m === "POST" ? orders.onRequestPost({ request, env, waitUntil: p => ctx.waitUntil(p) }) : orders.onRequest();
       if (p.startsWith("/api/admin/")) {
         if (p === "/api/admin/login" && m === "POST") return login.onRequestPost({ request, env });
         if (p === "/api/admin/logout" && m === "POST") return logout.onRequestPost({ request, env });
