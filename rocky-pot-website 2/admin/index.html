@@ -10,12 +10,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--page:light-dark(#e4e2df,#0f0f0e);--frame:light-dark(#f2f1ef,#1a1918);--card:light-dark(#fbfaf9,#242320);--ink:light-dark(#1b1a18,#f2efea);--mute:light-dark(#76716b,#aaa49c);--line:light-dark(#e2dfdb,#33312d);--red:#c8282b;--gold:#c99a2e;--ok:#1f8a4c;--wa:#1fa055}
+:root{color-scheme:light;--page:light-dark(#e4e2df,#0f0f0e);--frame:light-dark(#f2f1ef,#1a1918);--card:light-dark(#fbfaf9,#242320);--ink:light-dark(#1b1a18,#f2efea);--mute:light-dark(#76716b,#aaa49c);--line:light-dark(#e2dfdb,#33312d);--red:#c8282b;--gold:#c99a2e;--ok:#1f8a4c;--wa:#1fa055}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;padding:clamp(0px,2.4vw,28px)}
+body{margin:0;background:var(--frame);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;padding:0}
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.frame{max-width:1100px;margin:auto;background:var(--frame);border-radius:clamp(0px,2.4vw,30px);min-height:calc(100dvh - 2*clamp(0px,2.4vw,28px));padding:clamp(18px,4vw,44px);box-shadow:0 30px 60px rgba(0,0,0,.08)}
+.frame{max-width:1100px;margin:auto;background:var(--frame);min-height:100dvh;padding:clamp(18px,4vw,44px)}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:22px}
 .logo{font:400 28px/1 "DM Serif Display",serif}.logo span{color:var(--red)}.logo small{display:block;font:500 12px Poppins,sans-serif;color:var(--mute);margin-top:4px;letter-spacing:.04em}
 header .pill{margin-left:auto}
@@ -23,7 +23,7 @@ header .pill{margin-left:auto}
 .red{background:var(--red);color:#fff;box-shadow:0 10px 22px rgba(200,40,43,.25)}
 .soft{background:var(--card);color:var(--ink)}
 .ghost{background:none;color:var(--mute);padding:8px 12px;min-height:38px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:20px}
 .stat{background:var(--card);border-radius:18px;padding:14px 16px;border:0;text-align:left;cursor:pointer;color:inherit}
 .stat[aria-pressed=true]{outline:2px solid var(--ink)}
 .stat b{display:block;font:400 32px/1.1 "DM Serif Display",serif}
@@ -33,6 +33,7 @@ header .pill{margin-left:auto}
 .tools input{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 16px}
 .list{display:grid;gap:12px}
 .o{background:var(--card);border-radius:20px;padding:16px 18px;display:grid;gap:10px;border-left:5px solid var(--gold)}
+.o.review{border-left-color:var(--line);background:color-mix(in srgb,var(--card) 70%,var(--frame))}.o.review .st{background:rgba(118,113,107,.14);color:var(--mute)}.stat.rv b{color:var(--mute)}
 .o.paid{border-left-color:var(--red)}.o.delivered{border-left-color:var(--ok);opacity:.85}
 .o-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .no{font:400 22px "DM Serif Display",serif;letter-spacing:.03em}
@@ -76,6 +77,60 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .hdr-r{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dish{display:grid;gap:2px}.dish small{color:var(--mute);font-size:12.5px}
 [hidden]{display:none!important}
+.pill:disabled{opacity:.45;cursor:default;box-shadow:none}
+.views{display:flex;gap:6px;margin:-6px 0 18px;border-bottom:1.5px solid var(--line);overflow-x:auto}
+.views button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1.5px;cursor:pointer;white-space:nowrap}
+.views button[aria-current=true]{color:var(--red);border-bottom-color:var(--red)}
+.mkstats{grid-template-columns:repeat(5,minmax(0,1fr))}.mkstats .stat{cursor:default}.mkstats .stat b{font-size:26px}
+.mk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+.mk-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}.mk-head h2{margin:0;font:400 24px "DM Serif Display",serif;margin-right:auto}
+.mk-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mk-btns .pill{min-height:38px;padding:7px 14px;font-size:13px}
+.mk-left,.mk-right{background:var(--card);border-radius:20px;padding:16px}
+.mk-o{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;width:100%;text-align:left;padding:11px 12px;margin:4px 0;border:1.5px solid transparent;border-radius:14px;background:none;cursor:pointer;font-size:14px;color:inherit}
+.mk-o:hover{background:var(--frame)}.mk-o.on{border-color:var(--ink);background:var(--frame)}
+.pay{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:4px;vertical-align:1px}
+.pay.np{background:rgba(201,154,46,.18);color:#8a6510}.pay.pd{background:rgba(31,138,76,.14);color:var(--ok)}.pay.dl{background:rgba(118,113,107,.14);color:var(--mute)}.pay.rv{background:rgba(118,113,107,.1);color:var(--mute)}
+.seg.sm{margin:0}.seg.sm button{padding:6px 10px;font-size:12px}
+.bo-n{margin:8px 0 0;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.04em}
+.mk-row input{width:18px;height:18px;margin-top:3px;accent-color:var(--red)}
+.mk-o small,.mk-i small{display:block;color:var(--mute);font-size:12px;line-height:1.4}
+.mk-c{text-align:right;font-weight:600}.mk-c small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.mk-cat h3{display:flex;justify-content:space-between;margin:14px 0 4px;font:600 12px Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.mk-cat:first-child h3{margin-top:0}.mk-cat h3 span{color:var(--mute);letter-spacing:0}
+.mk-row{display:grid;grid-template-columns:auto 1fr auto 76px;gap:10px;align-items:start;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.mk-row.got .mk-i,.mk-row.got .mk-q{text-decoration:line-through;color:var(--mute)}
+.mk-q{font-weight:600;white-space:nowrap}
+.seg{display:inline-flex;background:var(--frame);border-radius:99px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;border-radius:99px;padding:8px 14px;font-weight:600;font-size:13px;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.bo{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.bo-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding-bottom:8px;border-bottom:1.5px solid var(--line)}
+.bo-h small{display:block;color:var(--mute);font-size:12px}
+.bo-t{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);align-items:center}.bo-t b{color:var(--ink)}.bo-m b{color:var(--ok)}
+.bo-d h4{display:flex;align-items:baseline;gap:8px;margin:12px 0 4px;font-size:14px}.bo-d h4 span{font-weight:400;color:var(--mute);font-size:12px}.bo-d h4 em{margin-left:auto;font-style:normal;color:var(--red)}
+.bo-r{display:grid;grid-template-columns:1fr auto 76px;gap:10px;padding:5px 0 5px 10px;border-left:3px solid var(--line);font-size:13.5px}
+.bo-r.protein{border-left-color:var(--red)}.bo-r.swallow{border-left-color:var(--gold)}
+.bo-g{margin:6px 0 2px}.bo-gh{display:flex;justify-content:space-between;margin:8px 0 2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.bo-gh span{letter-spacing:0}
+.bo-g.protein .bo-gh{color:var(--red)}.bo-g.swallow .bo-gh{color:#8a6510}
+.bo-r i{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin-left:8px}.mk-p{text-align:right;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.rc{background:var(--card);border-radius:20px;padding:10px 14px;margin:8px 0 12px;overflow-x:auto}
+.rc-h,.rc-r{display:grid;grid-template-columns:minmax(170px,2.4fr) 86px 80px 110px 110px 84px 150px 34px;gap:8px;align-items:center;min-width:900px}
+.rc-h.p,.rc-r.p{grid-template-columns:120px minmax(170px,2fr) 86px 80px 110px 110px 84px 150px 34px;min-width:1020px}
+.rc-g{padding:12px 0 2px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.rc-pk{display:flex;align-items:center;gap:5px}.rc-pk span{font-size:12px;color:var(--mute);min-width:26px}
+.rc-s{font-weight:600;font-size:14px;line-height:1.2}.rc-s small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.rc-tot{padding:12px 0 4px;border-top:1.5px solid var(--line);margin-top:6px;font-size:14px}.rc-tot span{color:var(--mute);font-size:12.5px}
+.rc-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:6px 0 2px}.rc-top h3{margin:0;font:400 22px "DM Serif Display",serif;margin-right:auto}
+.rc-scale{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}.rc-scale select{width:72px;min-height:38px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 9px;font-weight:600}
+.rc-h{font-size:12px;font-weight:600;color:var(--mute);padding:4px 0 8px}
+.rc-r{padding:5px 0;border-top:1px solid var(--line)}
+.rc-r input,.rc-r select{width:100%;min-height:38px;border:1.5px solid var(--line);border-radius:10px;background:var(--frame);padding:6px 9px;font-size:14px}
+.rc-x{border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer;width:34px;height:34px;border-radius:50%}.rc-x:hover{background:var(--frame);color:var(--red)}
+@media(max-width:820px){.mk{grid-template-columns:1fr}.mkstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.seg,body{background:#fff}.frame{padding:0}header,.views,.banner,.mk-left,.mk-btns,#vOrders,#vRecipes,.mkstats .stat:nth-child(n+4){display:none!important}.mk{display:block}.mk-right{padding:0}.mk-row input{display:none}.mk-row{grid-template-columns:1fr auto 70px}}
+
 .login{max-width:380px;margin:12vh auto 0;background:var(--card);border-radius:24px;padding:28px;display:grid;gap:14px}
 .login h1{margin:0;font:400 34px "DM Serif Display",serif}.login h1 span{color:var(--red)}
 .login input{min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:var(--frame);padding:10px 16px}
@@ -97,8 +152,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
  <span class="live" id="live"><i></i><span id="liveTxt">Live</span></span>
  <div class="hdr-r"><button type="button" class="pill soft" id="alerts">Turn on alerts</button><button type="button" class="pill ghost" id="logout">Sign out</button></div>
 </header>
+<nav class="views" aria-label="Admin sections"><button type="button" data-view="vOrders" aria-current="true">Orders</button><button type="button" data-view="vMarket" aria-current="false">Market list</button><button type="button" data-view="vRecipes" aria-current="false">Recipes</button></nav>
 <div class="banner" id="banner" hidden></div>
+<div id="vOrders">
 <div class="stats" id="stats" role="group" aria-label="Filter orders by status">
+ <button type="button" class="stat rv" data-f="review" aria-pressed="false"><b id="nRv">0</b><span>At review · not sent</span></button>
  <button type="button" class="stat aw" data-f="awaiting" aria-pressed="false"><b id="nAw">0</b><span>Awaiting payment</span></button>
  <button type="button" class="stat pd" data-f="paid" aria-pressed="false"><b id="nPd">0</b><span>Paid · to deliver</span></button>
  <button type="button" class="stat dl" data-f="delivered" aria-pressed="false"><b id="nDl">0</b><span>Delivered</span></button>
@@ -107,6 +165,23 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div class="tools"><input type="search" id="q" placeholder="Search by order number, name or phone" aria-label="Search orders"></div>
 <div class="list" id="list" aria-live="polite"><div class="empty"><b>Loading orders…</b></div></div>
 </div>
+<div id="vMarket" hidden>
+ <div class="stats mkstats" id="mkStats"></div>
+ <div class="mk">
+  <section class="mk-left"><div class="mk-head"><h2>Orders</h2><div class="seg sm" id="mkScope" role="group" aria-label="Orders in the shopping list" hidden><button type="button" data-scope="open" aria-pressed="true">Not paid + paid</button><button type="button" data-scope="paid" aria-pressed="false">Paid only</button><button type="button" data-scope="all" aria-pressed="false">All</button></div></div><p class="note" id="mkLeftNote" style="margin:0 0 6px"></p><div id="mkOrders"></div></section>
+  <section class="mk-right"><div class="seg" role="group" aria-label="Market list view"><button type="button" data-mode="order" aria-pressed="true">By order</button><button type="button" data-mode="all" aria-pressed="false">Combined shopping list</button></div><div class="mk-head"><h2 id="mkTitle">Ingredients by dish</h2><div class="mk-btns"><button type="button" class="pill soft" id="mkCopy">Copy list</button><button type="button" class="pill soft" id="mkPrint">Print</button><button type="button" class="pill ghost" id="mkClearTicks">Clear ticks</button></div></div><div id="mkList"></div></section>
+ </div>
+</div>
+<div id="vRecipes" hidden>
+ <div class="mk-head"><h2>Recipes &amp; prices</h2><div class="mk-btns"><span class="note" id="rcState"></span><button type="button" class="pill red" id="rcSave" disabled>Save changes</button><button type="button" class="pill ghost" id="rcReset">Reset to starter list</button></div></div>
+ <div class="chips" id="rcTabs"></div>
+ <div class="rc-top"><h3 id="rcTitle"></h3><label class="rc-scale">Show amounts for <select id="rcScaleL"><option>4</option><option>6</option><option>8</option><option>2</option></select> litres</label></div>
+ <p class="note" id="rcHelp"></p>
+ <div class="rc" id="rcRows"></div>
+ <button type="button" class="pill soft" id="rcAdd">+ Add ingredient</button>
+</div>
+</div>
 <script src="admin.js"></script>
+<script src="market.js"></script>
 </body>
 </html>

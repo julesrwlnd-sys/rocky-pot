@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "£" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-GB");
-const LABEL = { awaiting: "Awaiting payment", paid: "Paid", delivered: "Delivered" };
+const LABEL = { review: "At review · not sent yet", awaiting: "Awaiting payment", paid: "Paid", delivered: "Delivered" };
 const POLL_MS = 8000;
 let orders = [], filter = "all", known = null, fresh = new Set(), timer = null, busy = false;
 
@@ -51,9 +51,9 @@ async function poll() {
   try {
     const d = await api("/api/admin/orders");
     showApp(); live(true); banner("");
-    const ids = new Set(d.orders.map(o => o.no));
-    if (known) { const nw = d.orders.filter(o => !known.has(o.no)); if (nw.length) { nw.forEach(o => fresh.add(o.no)); notify(nw) } }
-    known = ids; orders = d.orders; render();
+    const ids = new Set(d.orders.filter(o => o.status !== "review").map(o => o.no));
+    if (known) { const nw = d.orders.filter(o => o.status !== "review" && !known.has(o.no)); if (nw.length) { nw.forEach(o => fresh.add(o.no)); notify(nw) } }
+    const first = known === null; known = ids; orders = d.orders; window.RP_ORDERS = orders; render(); window.dispatchEvent(new Event("rp:orders")); if (first) window.dispatchEvent(new Event("rp:signedin"));
   } catch (e) {
     if (e.message === "signin") { busy = false; return }
     live(false); if (orders.length) banner("Can’t reach your orders right now. Showing the last list; retrying…"); else banner(e.message);
@@ -65,20 +65,21 @@ async function poll() {
 
 /* ---------- render ---------- */
 function render() {
+  const rv = orders.filter(o => o.status === "review"); $("nRv").textContent = rv.length;
   const aw = orders.filter(o => o.status === "awaiting"), pd = orders.filter(o => o.status === "paid"), dl = orders.filter(o => o.status === "delivered");
   $("nAw").textContent = aw.length; $("nPd").textContent = pd.length; $("nDl").textContent = dl.length;
   $("nMoney").textContent = money([...pd, ...dl].reduce((s, o) => s + (+o.total || 0), 0));
   document.querySelectorAll(".stat").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
-  const q = $("q").value.trim().toLowerCase(), rank = { awaiting: 0, paid: 1, delivered: 2 };
+  const q = $("q").value.trim().toLowerCase(), rank = { awaiting: 0, paid: 1, review: 2, delivered: 3 };
   const show = orders.filter(o => (filter === "all" || o.status === filter) && (!q || [o.no, o.name, o.phone, o.email].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (rank[a.status] - rank[b.status]) || String(b.created_at).localeCompare(String(a.created_at)));
   if (!orders.length) { $("list").innerHTML = `<div class="empty"><b>No orders yet</b>When a customer taps <strong>Send receipt on WhatsApp</strong>, their order appears here straight away.</div>`; return }
   if (!show.length) { $("list").innerHTML = `<div class="empty"><b>Nothing here</b>No orders match this view.</div>`; return }
   $("list").innerHTML = show.map(o => {
     const st = o.status, wa = ukToWa(o.phone), first = (o.name || "").split(" ")[0];
-    const msg = st === "awaiting" ? `Hi ${first}, thank you for your Rocky Pot order ${o.no}. ` : st === "paid" ? `Hi ${first}, your Rocky Pot order ${o.no} is ready ${/pick/i.test(o.mode || "") ? "for pickup" : "and on its way"}!` : `Hi ${first}, thank you for ordering from Rocky Pot (${o.no}). Enjoy!`;
+    const msg = st === "review" ? `Hi ${first}, it’s Rocky Pot. We saw you were putting together an order (${o.no}). Can we help you finish it? ` : st === "awaiting" ? `Hi ${first}, thank you for your Rocky Pot order ${o.no}. ` : st === "paid" ? `Hi ${first}, your Rocky Pot order ${o.no} is ready ${/pick/i.test(o.mode || "") ? "for pickup" : "and on its way"}!` : `Hi ${first}, thank you for ordering from Rocky Pot (${o.no}). Enjoy!`;
     const when = [o.created_at ? `Ordered ${fmt(o.created_at)}` : "", o.paid_at ? `Paid ${fmt(o.paid_at)}` : "", o.delivered_at ? `Delivered ${fmt(o.delivered_at)}` : ""].filter(Boolean).join(" · ");
-    const dishes = (o.items || []).map(i => `<div class="dish"><span><b>${esc(i.name)}</b> × ${esc(i.count)}${i.litres ? ` · ${esc(i.litres)} L` : ""}</span>${i.prefs && i.prefs.length ? `<small>${i.prefs.map(esc).join(" · ")}</small>` : ""}</div>`).join("");
+    const dishes = (o.items || []).map(i => `<div class="dish"><span><b>${esc(i.name)}</b> × ${esc(i.count)}${i.litres ? ` · ${esc(i.litres)} L` : ""}</span>${i.prefs && i.prefs.length ? `<small>${i.prefs.map(esc).join("<br>")}</small>` : ""}</div>`).join("");
     return `<article class="o ${st} ${fresh.has(o.no) ? "new" : ""}">
       <div class="o-top"><span class="no">${esc(o.no)}</span>${fresh.has(o.no) ? `<span class="newtag">NEW</span>` : ""}<span class="st">${LABEL[st] || ""}</span><span class="price">${o.total ? money(o.total) : ""}</span></div>
       <div class="who"><b>${esc(o.name || "No name")}</b>${o.phone ? `<span>${esc(o.phone)}</span>` : ""}${o.email ? `<span>${esc(o.email)}</span>` : ""}${o.mode ? `<span>${esc(o.mode)}</span>` : ""}${o.needed ? `<span>Needed by ${esc(o.needed)}</span>` : ""}</div>
@@ -87,11 +88,13 @@ function render() {
       ${dishes ? `<div class="items" style="display:grid;gap:6px">${dishes}</div>` : ""}
       ${o.notes ? `<div class="meta">Notes: ${esc(o.notes)}</div>` : ""}
       ${when ? `<div class="meta">${esc(when)}</div>` : ""}
+      ${window.RPM && (o.items || []).length ? (() => { const c = window.RPM.cost(o); return c ? `<div class="meta">Ingredients (est.) <b>${money(c)}</b>${o.total ? ` · margin <b>${money(o.total - c)}</b>` : ""}</div>` : "" })() : ""}
       <div class="acts">
+        ${st === "review" ? `<button type="button" class="pill soft" data-act="awaiting" data-id="${esc(o.no)}">Mark as received</button>` : ""}
         ${st === "awaiting" ? `<button type="button" class="pill red" data-act="paid" data-id="${esc(o.no)}">Mark as paid</button>` : ""}
         ${st === "paid" ? `<button type="button" class="pill red" data-act="delivered" data-id="${esc(o.no)}">Mark as delivered</button>` : ""}
         ${wa ? `<a class="pill wa" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ""}
-        ${st !== "awaiting" ? `<button type="button" class="pill ghost" data-act="back" data-id="${esc(o.no)}">Undo</button>` : ""}
+        ${st === "paid" || st === "delivered" ? `<button type="button" class="pill ghost" data-act="back" data-id="${esc(o.no)}">Undo</button>` : ""}
         <button type="button" class="pill ghost" data-act="del" data-id="${esc(o.no)}">Delete</button>
       </div>
       ${o.receipt ? `<details><summary>Full order message</summary><pre>${esc(o.receipt)}</pre></details>` : ""}
@@ -121,5 +124,6 @@ $("login").addEventListener("submit", async e => {
 });
 $("logout").addEventListener("click", async () => { try { await api("/api/admin/logout", { method: "POST" }) } catch (e) {} orders = []; known = null; showLogin() });
 
+window.addEventListener("rp:costs", () => render());
 alertBtn(); poll();
 })();

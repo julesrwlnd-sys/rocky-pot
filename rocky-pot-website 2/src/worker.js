@@ -6,6 +6,7 @@ import * as login from "../functions/api/admin/login.js";
 import * as logout from "../functions/api/admin/logout.js";
 import * as list from "../functions/api/admin/orders.js";
 import * as one from "../functions/api/admin/orders/[no].js";
+import * as market from "../functions/api/admin/market.js";
 import { checkSession, json } from "../functions/_lib/rp.js";
 
 export default {
@@ -19,6 +20,8 @@ export default {
         if (!env.ADMIN_PASSWORD) return json({ ok: false, error: "Admin password not set up yet" }, 503);
         if (!(await checkSession(request, env))) return json({ ok: false, error: "Please sign in" }, 401);
         if (p === "/api/admin/orders" && m === "GET") return list.onRequestGet({ request, env });
+        if (p === "/api/admin/market" && m === "GET") return market.onRequestGet({ request, env });
+        if (p === "/api/admin/market" && m === "PUT") return market.onRequestPut({ request, env });
         const hit = p.match(/^\/api\/admin\/orders\/([^/]+)$/);
         if (hit) {
           const params = { no: decodeURIComponent(hit[1]) };

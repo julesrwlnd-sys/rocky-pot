@@ -9,7 +9,16 @@
 <meta property="og:title" content="Rocky Pot · The Traditional">
 <meta property="og:description" content="Fill your pot with Nigerian favourites, cooked fresh to order in London. Order on WhatsApp.">
 <meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:url" content="https://rockypot.co.uk/">
+<link rel="canonical" href="https://rockypot.co.uk/">
+<meta property="og:site_name" content="Rocky Pot">
+<meta property="og:image" content="https://rockypot.co.uk/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rocky Pot, The Traditional: jollof, egusi and fried rice">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rockypot.co.uk/og.jpg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Serif+Display&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +150,10 @@ body.editing #kick,body.editing #title,body.editing #sub,body.editing #dots,body
 .inl .mbody{flex:none;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 0 16px;scrollbar-width:none;transition:height .3s}
 .inl .mbody::-webkit-scrollbar{display:none}
 .inl .grp{flex:0 0 100%;scroll-snap-align:start;padding:14px 2px 2px}
+.xb{display:none;margin-left:7px;font-size:11px;font-weight:700;line-height:1;background:#fde7c4;color:#8a4b00;border-radius:99px;padding:4px 7px;vertical-align:1px}
+.q.x1 .opt[aria-pressed=false] .xb{display:inline-block}
+.q .xtra{display:none}.q.x1 .xtra{display:block}
+.mx{font-weight:700;color:var(--red);font-size:14px;white-space:nowrap}
 .inl .mfoot #mStep{margin-left:0}.inl .mfoot .sp{flex:1}
 #mBack[hidden],#mStep[hidden]{display:none!important}
 @media(max-width:820px){.inl .mfoot{gap:8px}.inl .mfoot .sp{display:none}.inl .mfoot #mStep{flex:1;justify-content:center}.inl .mfoot #mAdd{flex:1 1 100%;justify-content:center;order:5}.inl .mfoot .merr{flex-basis:100%;order:4}}
@@ -148,6 +161,7 @@ body.editing #kick,body.editing #title,body.editing #sub,body.editing #dots,body
 .dpic{position:absolute;inset:6%;z-index:2;display:none}
 .dpic img{width:100%;height:100%;object-fit:cover;border-radius:50%;filter:drop-shadow(0 26px 30px rgba(0,0,0,.3));animation:spinIn .9s cubic-bezier(.3,.7,.2,1)}
 body.editing .dpic{display:block}
+body.editing .strip{display:none!important}
 body.editing .bowl,body.editing #gars,body.editing .badge,body.editing .tapme{visibility:hidden}
 body.editing .show{display:block!important}
 @media(max-width:820px){.ihead h2{font-size:30px}}
@@ -238,7 +252,7 @@ body.editing .show{display:block!important}
       <nav class="mtabs" id="mtabs" aria-label="Dish sections"></nav>
       <div class="mbody" id="mbody"></div>
     </div>
-    <div class="mfoot"><button type="button" class="pill soft" id="mBack" hidden>Back</button><button type="button" class="pill soft" id="mStep">Next</button><span class="sp"></span><span class="merr" id="merr" aria-live="polite"></span><button type="button" class="pill soft" id="mMore" hidden>Add another</button><button type="button" class="pill red" id="mAdd">Add to tray</button></div>
+    <div class="mfoot"><button type="button" class="pill soft" id="mBack" hidden>Back</button><button type="button" class="pill soft" id="mStep">Next</button><span class="sp"></span><span class="mx" id="mxtra" aria-live="polite"></span><span class="merr" id="merr" aria-live="polite"></span><button type="button" class="pill soft" id="mMore" hidden>Add another</button><button type="button" class="pill red" id="mAdd">Add to tray</button></div>
     <button type="button" class="x" id="mClose" aria-label="Close">×</button>
   </div>
 </div>
@@ -541,52 +555,59 @@ const DIET=["Halal meat only","No pork","No seafood or shellfish","No crayfish",
 const dietQ=id=>({id,type:"many",diet:1,q:"Any dietary restrictions for this dish?",help:"We’ll cook it to suit.",o:DIET});
 const adjQ=id=>({id,type:"area",q:"Anything we should adjust?",help:"Tell us in your own words, e.g. no bones, extra pepper sauce on the side, softer meat for grandma."});
 
-const FISH_RICE=["Croaker","Tilapia","Titus (mackerel)","Hake","A mix"],FISH_SOUP=["Stockfish (okporoko)","Dry fish","Smoked fish","Fresh catfish","A mix"],ASSORTED=["Shaki (tripe)","Ponmo (cow skin)","Roundabout (intestine)","Liver","Kidney","Beef","A mix"];
+const EXTRA_PROTEIN=5,EXTRA_TYPE=7,EXTRA_SWALLOW=5; // £ per dish: each extra protein, each extra fish/assorted type, each swallow chosen (swallow is never included)
+const SWALLOW=["Pounded yam","Eba (garri)","Semo","Wheat","No swallow"];
+const swallowG=(id,more=[])=>({g:"Swallow",ic:"pot",qs:[{id,type:"many",extra:EXTRA_SWALLOW,paid:1,xnote:"swallow",req:1,q:"Which swallow?",o:[...more,...SWALLOW]}]});
+const FISH_RICE=["Croaker","Tilapia","Titus (mackerel)","Hake"],FISH_SOUP=["Stockfish (okporoko)","Dry fish","Smoked fish","Fresh catfish"],ASSORTED=["Shaki (tripe)","Honeycomb","Ponmo (cow skin)","Roundabout (intestine)","Heart","Liver"];
 const DISHES={
  jollof:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"jollof_prot",type:"many",req:1,q:"Which protein?",o:["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat","No meat (vegetarian)"]},{id:"chicken_cut",type:"many",when:["jollof_prot","Chicken"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"jollof_fish",type:"many",when:["jollof_prot","Fish"],q:"Which fish?",o:FISH_RICE},{id:"jollof_assorted",type:"many",when:["jollof_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED},{id:"chicken_fin",type:"one",when:["jollof_prot",["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat"]],q:"How should the meat be finished?",o:["Fried","Grilled","Peppered","In stew"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"jollof_prot",type:"many",extra:EXTRA_PROTEIN,xnote:"protein",req:1,q:"Which protein?",o:["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat","No meat (vegetarian)"]},{id:"chicken_cut",type:"many",when:["jollof_prot","Chicken"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"jollof_fish",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["jollof_prot","Fish"],q:"Which fish?",o:FISH_RICE},{id:"jollof_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["jollof_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED},{id:"chicken_fin",type:"one",when:["jollof_prot",["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat"]],q:"How should the meat be finished?",o:["Fried","Grilled","Peppered","In stew"]}]},
   {g:"Spice level",ic:"chili",qs:[{id:"jollof_heat",type:"heat",req:1,q:"How hot?"},{id:"jollof_pep",type:"one",q:"Pepper blend",o:PEPPER},{id:"jollof_side",type:"one",q:"Extra pepper sauce on the side?",o:["Yes please","No thanks"]}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"jollof_style",type:"one",q:"Jollof style",o:["Smoky party jollof (bottom-pot)","Classic home-style"]},{id:"jollof_onion",type:"one",q:"Onions",o:ONION},{id:"jollof_veg",type:"many",q:"In the rice",o:["Peas & carrots","Sweetcorn","Plain jollof"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("jollof_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("jollof_note")]}]},
  egusi:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"egusi_prot",type:"many",req:1,q:"Which proteins in the soup?",o:["Goat meat","Beef","Assorted meat (shaki, ponmo)","Chicken","Turkey","Fish","No meat"]},{id:"goat_cut",type:"one",when:["egusi_prot","Goat meat"],q:"Goat meat cut",o:["Bone-in","Boneless","A mix"]},{id:"egusi_fish",type:"many",when:["egusi_prot","Fish"],q:"Which fish?",o:FISH_SOUP},{id:"egusi_assorted",type:"many",when:["egusi_prot","Assorted meat (shaki, ponmo)"],q:"Which assorted meat?",o:ASSORTED}]},
+  {g:"Protein",ic:"meat",qs:[{id:"egusi_prot",type:"many",extra:EXTRA_PROTEIN,xnote:"protein",req:1,q:"Which proteins in the soup?",o:["Goat meat","Beef","Assorted meat (shaki, ponmo)","Chicken","Turkey","Fish","No meat"]},{id:"goat_cut",type:"one",when:["egusi_prot","Goat meat"],q:"Goat meat cut",o:["Bone-in","Boneless","A mix"]},{id:"egusi_fish",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["egusi_prot","Fish"],q:"Which fish?",o:FISH_SOUP},{id:"egusi_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["egusi_prot","Assorted meat (shaki, ponmo)"],q:"Which assorted meat?",o:ASSORTED}]},
+  swallowG("egusi_swallow",[]),
   {g:"Spice level",ic:"chili",qs:[{id:"egusi_heat",type:"heat",req:1,q:"How hot?"},{id:"egusi_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"egusi_style",type:"one",q:"Lumpy or smooth?",o:["Lumpy (caked)","Smooth","No preference"]},{id:"egusi_leaf",type:"one",q:"Leaves",o:["Ugwu","Bitterleaf","Spinach","Efo tete","No leaves"]},{id:"egusi_extra",type:"many",q:"Traditional extras",o:["Stockfish","Dry fish","Ponmo","Crayfish","Periwinkle","Iru (locust beans)","Keep it simple"]},{id:"egusi_oil",type:"one",q:"Palm oil",o:["Light","Regular","Rich"]},{id:"swallow",type:"many",q:"Add a swallow?",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("egusi_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("egusi_note")]}]},
  fried:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"fried_prot",type:"many",req:1,q:"Which proteins?",o:["Turkey","Chicken","Beef","Prawns","Fish","No meat"]},{id:"turkey_fin",type:"one",when:["fried_prot","Turkey"],q:"How should the turkey be finished?",o:["Fried","Grilled","Peppered","Smoked","In stew"]},{id:"fried_fish",type:"many",when:["fried_prot","Fish"],q:"Which fish?",o:FISH_RICE}]},
+  {g:"Protein",ic:"meat",qs:[{id:"fried_prot",type:"many",extra:EXTRA_PROTEIN,xnote:"protein",req:1,q:"Which proteins?",o:["Turkey","Chicken","Beef","Prawns","Fish","No meat"]},{id:"turkey_fin",type:"one",when:["fried_prot","Turkey"],q:"How should the turkey be finished?",o:["Fried","Grilled","Peppered","Smoked","In stew"]},{id:"fried_fish",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["fried_prot","Fish"],q:"Which fish?",o:FISH_RICE}]},
   {g:"Spice level",ic:"chili",qs:[{id:"fried_heat",type:"heat",req:1,q:"How hot?"},{id:"fried_pep",type:"one",q:"Pepper",o:["Fresh scotch bonnet","Dry pepper / chilli flakes","No fresh pepper"]}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"fried_mix",type:"many",q:"What goes in the rice?",o:["Mixed veg","Sweetcorn","Liver","Prawns","Green beans","Spring onions","Plain & simple"]},{id:"fried_onion",type:"one",q:"Onions",o:ONION}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("fried_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("fried_note")]}]},
  stew:{groups:[
-  {g:"Which stew",ic:"pot",qs:[{id:"stew_type",type:"pics",req:1,q:"Which stew would you like?",o:[{v:"Chicken stew",img:"stew"},{v:"Beef stew (party stew)",img:"stew_beef"},{v:"Fish stew",img:"stew_fish"},{v:"Ofada / ayamase (green pepper stew)",img:"stew_ofada"},{v:"Turkey stew"},{v:"Assorted meat stew"}]},{id:"stew_chicken",type:"many",req:1,when:["stew_type","Chicken stew"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"stew_fish",type:"many",when:["stew_type","Fish stew"],q:"Which fish?",o:FISH_RICE},{id:"stew_assorted",type:"many",when:["stew_type","Assorted meat stew"],q:"Which assorted meat?",o:ASSORTED},{id:"stew_prot",type:"many",q:"Anything extra in it?",o:["Boiled eggs","Extra chicken","Extra beef","Ponmo","Gizzard","Nothing extra"]}]},
+  {g:"Which stew",ic:"pot",qs:[{id:"stew_type",type:"pics",req:1,q:"Which stew would you like?",o:[{v:"Chicken stew",img:"stew"},{v:"Beef stew (party stew)",img:"stew_beef"},{v:"Fish stew",img:"stew_fish"},{v:"Ofada / ayamase (green pepper stew)",img:"stew_ofada"},{v:"Turkey stew"},{v:"Assorted meat stew"}]},{id:"stew_chicken",type:"many",req:1,when:["stew_type","Chicken stew"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"stew_fish",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["stew_type","Fish stew"],q:"Which fish?",o:FISH_RICE},{id:"stew_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["stew_type","Assorted meat stew"],q:"Which assorted meat?",o:ASSORTED},{id:"stew_prot",type:"many",q:"Anything extra in it?",o:["Boiled eggs","Extra chicken","Extra beef","Ponmo","Gizzard","Nothing extra"]}]},
   {g:"Spice level",ic:"chili",qs:[{id:"stew_heat",type:"heat",req:1,q:"How hot?"},{id:"stew_base",type:"one",q:"Pepper or tomato?",o:["More pepper (tatashe & rodo)","More tomato","Balanced, the traditional way"]}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"stew_oil",type:"one",q:"Oil",o:["Light","Regular","Rich"]},{id:"stew_onion",type:"one",q:"Onions",o:ONION}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("stew_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("stew_note")]}]},
  pepper:{groups:[
-  {g:"Which pepper soup",ic:"pot",qs:[{id:"pepper_type",type:"pics",req:1,q:"Which pepper soup would you like?",o:[{v:"Goat meat pepper soup",img:"pepper_goat"},{v:"Chicken pepper soup",img:"pepper_chicken"},{v:"Assorted meat pepper soup",img:"pepper_assorted"},{v:"Catfish pepper soup (point & kill)",img:"pepper_catfish"}]},{id:"pepper_assorted",type:"many",when:["pepper_type","Assorted meat pepper soup"],q:"Which assorted meat?",o:ASSORTED},{id:"pepper_prot",type:"many",q:"Anything extra in it?",o:["Extra goat meat","Extra chicken","Cow tail","Assorted (offal)","Nothing extra"]}]},
+  {g:"Which pepper soup",ic:"pot",qs:[{id:"pepper_type",type:"pics",req:1,q:"Which pepper soup would you like?",o:[{v:"Goat meat pepper soup",img:"pepper_goat"},{v:"Chicken pepper soup",img:"pepper_chicken"},{v:"Assorted meat pepper soup",img:"pepper_assorted"},{v:"Catfish pepper soup (point & kill)",img:"pepper_catfish"}]},{id:"pepper_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["pepper_type","Assorted meat pepper soup"],q:"Which assorted meat?",o:ASSORTED},{id:"pepper_prot",type:"many",q:"Anything extra in it?",o:["Extra goat meat","Extra chicken","Cow tail","Assorted (offal)","Nothing extra"]}]},
   {g:"Spice level",ic:"chili",qs:[{id:"pepper_heat",type:"heat",req:1,q:"How hot?"},{id:"pepper_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"pepper_herb",type:"many",q:"Herbs",o:["Scent leaf (efirin)","Utazi","Uziza","Keep it simple"]},{id:"pepper_broth",type:"one",q:"Broth",o:["Light & clear","Rich & peppery"]},{id:"pepper_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Boiled yam","Plantain","White rice","On its own"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("pepper_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("pepper_note")]}]},
  banga:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"banga_prot",type:"many",req:1,q:"What goes in the soup?",o:["Catfish","Dry fish","Chicken","Beef","Assorted meat","Periwinkle","No meat"]},{id:"banga_assorted",type:"many",when:["banga_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED}]},
+  {g:"Protein",ic:"meat",qs:[{id:"banga_prot",type:"many",extra:EXTRA_PROTEIN,xnote:"protein",req:1,q:"What goes in the soup?",o:["Catfish","Dry fish","Chicken","Beef","Assorted meat","Periwinkle","No meat"]},{id:"banga_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["banga_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED}]},
+  swallowG("banga_swallow",["Starch"]),
   {g:"Spice level",ic:"chili",qs:[{id:"banga_heat",type:"heat",req:1,q:"How hot?"},{id:"banga_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"banga_herb",type:"many",q:"Traditional spices",o:["Banga spice (beletete)","Oburunbebe stick","Scent leaf","Keep it simple"]},{id:"banga_thick",type:"one",q:"Thickness",o:["Light","Regular","Thick"]},{id:"banga_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Starch","Eba","Pounded yam","White rice","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("banga_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("banga_note")]}]},
  ogbono:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"ogbono_prot",type:"many",req:1,q:"What goes in the soup?",o:["Assorted meat (shaki, ponmo)","Beef","Goat meat","Chicken","Stockfish & dry fish","No meat"]},{id:"ogbono_assorted",type:"many",when:["ogbono_prot","Assorted meat (shaki, ponmo)"],q:"Which assorted meat?",o:ASSORTED}]},
+  {g:"Protein",ic:"meat",qs:[{id:"ogbono_prot",type:"many",extra:EXTRA_PROTEIN,xnote:"protein",req:1,q:"What goes in the soup?",o:["Assorted meat (shaki, ponmo)","Beef","Goat meat","Chicken","Stockfish & dry fish","No meat"]},{id:"ogbono_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["ogbono_prot","Assorted meat (shaki, ponmo)"],q:"Which assorted meat?",o:ASSORTED}]},
+  swallowG("ogbono_swallow",[]),
   {g:"Spice level",ic:"chili",qs:[{id:"ogbono_heat",type:"heat",req:1,q:"How hot?"},{id:"ogbono_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"ogbono_leaf",type:"one",q:"Leaves",o:["Ugwu","Bitterleaf","Spinach","No leaves"]},{id:"ogbono_extra",type:"many",q:"Extras",o:["Crayfish","Okra mixed in","Iru (locust beans)","Keep it simple"]},{id:"ogbono_oil",type:"one",q:"Palm oil",o:["Light","Regular","Rich"]},{id:"ogbono_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","White rice","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("ogbono_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("ogbono_note")]}]},
  okro:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"okro_prot",type:"many",req:1,q:"What goes in the soup?",o:["Chicken","Goat meat","Beef","Assorted meat","Fish","Prawns","No meat"]},{id:"okro_fish",type:"many",when:["okro_prot","Fish"],q:"Which fish?",o:FISH_SOUP},{id:"okro_assorted",type:"many",when:["okro_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED}]},
+  {g:"Protein",ic:"meat",qs:[{id:"okro_prot",type:"many",extra:EXTRA_PROTEIN,xnote:"protein",req:1,q:"What goes in the soup?",o:["Chicken","Goat meat","Beef","Assorted meat","Fish","Prawns","No meat"]},{id:"okro_fish",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["okro_prot","Fish"],q:"Which fish?",o:FISH_SOUP},{id:"okro_assorted",type:"many",extra:EXTRA_TYPE,xnote:"type",when:["okro_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED}]},
+  swallowG("okro_swallow",[]),
   {g:"Spice level",ic:"chili",qs:[{id:"okro_heat",type:"heat",req:1,q:"How hot?"},{id:"okro_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"okro_cut",type:"one",q:"Okra texture",o:["Chunky","Finely chopped","Blended"]},{id:"okro_leaf",type:"one",q:"Leaves",o:["Ugwu","Spinach","No leaves"]},{id:"okro_extra",type:"many",q:"Extras",o:["Crayfish","Periwinkle","Stockfish","Keep it simple"]},{id:"okro_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","White rice","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("okro_diet")]},
@@ -672,7 +693,10 @@ const match=()=>{const b=budgetVal(),p=pot();if(!b||!p)return null;
  if(!size)return {short:true,min:POTS[0].meals*SIZES[0]*PRICE_PER_LITRE};
  const bigger=POTS.filter(x=>x.meals>target.meals).map(x=>({p:x,s:fit(x.meals,b)})).filter(x=>x.s).pop();
  return {target,size,moved,counts:moved?trim(target.meals):{...S.counts},cost:target.meals*size*PRICE_PER_LITRE,bigger}};
-const estimate=()=>{const m=match();return m&&!m.short?budgetVal():null};
+const extraCost=id=>{let t=0;DISHES[id].groups.forEach(g=>g.qs.filter(q=>q.extra&&qShown(q)).forEach(q=>{const v=(S.a[q.id]||[]).filter(x=>!/^No /.test(x));t+=(q.paid?v.length:Math.max(0,v.length-1))*q.extra}));return t};
+const extrasTotal=()=>{const m=match(),ok=m&&!m.short,counts=ok?m.counts:S.counts;return DISHIDS.reduce((t,id)=>t+(counts[id]>0?extraCost(id):0),0)};
+const grandTotal=()=>{const b=budgetVal();return b?b+extrasTotal():null};
+const estimate=()=>{const m=match();return m&&!m.short?grandTotal():null};
 
 /* ---------- question bodies ---------- */
 const minis=n=>`<span class="minis">${Array.from({length:n},(_,i)=>`<i><img src="img/${DISHIDS[i%DISHIDS.length]}.webp" alt="" loading="lazy" width="34" height="34"></i>`).join("")}</span>`;
@@ -684,8 +708,8 @@ const body=c=>{
  if(c.type==="match"){const m=match();if(!m)return `<p class="help">Choose your budget first.</p>`;if(m.short)return `<div class="info">Our smallest pot starts at about <b>${money(m.min)}</b>. Go back to raise your budget, or carry on and we’ll suggest what we can do.</div>`;
   return `<div class="info">Your <b>${money(budgetVal())}</b> gets you <b>${esc(m.target.name)}</b>: ${m.target.meals} meals at <b>${m.size} L</b> each.</div>${m.moved?`<div class="info warn">Your budget fits ${esc(m.target.name)} best, so we’ve trimmed your pot to ${m.target.meals} meals. Raise your budget to keep ${esc(pot().name)}.</div>`:""}
   <ul class="picks qty">${DISHIDS.filter(id=>m.counts[id]>0).map(id=>{const s=SECT.find(x=>x.id===id),c=m.counts[id],L=c*m.size,pr=(id==="pepper"||id==="stew")?[(S.a[id+"_type"]||"").replace(/ (pepper soup|stew).*/i,"")].filter(Boolean):(S.a[id+"_prot"]||[]).filter(x=>!/^No /.test(x));return `<li><img src="img/${photoOf(id)}.webp" alt="" width="48" height="48"><span class="nm"><b>${esc(s.name)}</b><small>${c} meal${c>1?"s":""} × ${m.size} L${pr.length?` · about ${Math.round(L*PROTEIN_PER_LITRE)} pieces of ${esc(pr.join(" & ").toLowerCase())}`:""}</small></span><span class="lt">${L} L</span></li>`}).join("")}</ul>
-  <p class="est">Your total <b>${money(budgetVal())}</b></p>${m.bigger?`<p class="note">Your budget could also cover ${esc(m.bigger.p.name)} at ${m.bigger.s} L per meal.</p>`:""}`}
- if(c.type==="one"||c.type==="many")return `${c.diet&&DISHIDS.filter(id=>S.counts[id]>0).length>1?"":""}<div class="opts">${c.o.map(o=>`<button type="button" class="opt" data-k="${c.id}" data-m="${c.type==="many"?1:""}" data-v="${esc(o)}" aria-pressed="${c.type==="many"?(v||[]).includes(o):v===o}">${esc(o)}</button>`).join("")}</div>${c.diet&&DISHIDS.filter(id=>S.counts[id]>0).length>1?`<button type="button" class="lnk" data-copydiet="${c.id}">Use these for every dish in my pot</button>`:""}`;
+  <p class="est">Your total <b>${money(grandTotal())}</b>${extrasTotal()?` <small>(includes ${money(extrasTotal())} for extra choices)</small>`:""}</p>${m.bigger?`<p class="note">Your budget could also cover ${esc(m.bigger.p.name)} at ${m.bigger.s} L per meal.</p>`:""}`}
+ if(c.type==="one"||c.type==="many")return `${c.diet&&DISHIDS.filter(id=>S.counts[id]>0).length>1?"":""}<div class="opts">${c.o.map(o=>`<button type="button" class="opt" data-k="${c.id}" data-m="${c.type==="many"?1:""}" data-v="${esc(o)}" aria-pressed="${c.type==="many"?(v||[]).includes(o):v===o}">${esc(o)}${c.extra&&!/^No /.test(o)?`<span class="xb" aria-hidden="true">+${money(c.extra)}</span>`:""}</button>`).join("")}</div>${c.diet&&DISHIDS.filter(id=>S.counts[id]>0).length>1?`<button type="button" class="lnk" data-copydiet="${c.id}">Use these for every dish in my pot</button>`:""}`;
  if(c.type==="pics")return `<div class="pics">${c.o.map(o=>`<button type="button" class="pc" data-k="${c.id}" data-v="${esc(o.v)}" aria-pressed="${v===o.v}">${o.img?`<img src="img/${o.img}.webp" alt="" width="120" height="120" loading="lazy">`:`<span class="noimg" aria-hidden="true">${ICON.pot}</span>`}<span>${esc(o.v)}</span></button>`).join("")}</div>`;
  if(c.type==="heat")return `<div class="opts">${HEAT.map((h,i)=>`<button type="button" class="opt" data-k="${c.id}" data-v="${h}" aria-pressed="${v===h}">${chili(i+1)}${h}</button>`).join("")}</div>`;
  if(c.type==="area")return `<textarea data-f="${c.id}" aria-label="${esc(c.q)}" placeholder="Type any preference or adjustment here">${esc(v)}</textarea>`;
@@ -713,7 +737,7 @@ const summary=()=>{
  const L=[`${BRAND.toUpperCase()} ORDER RECEIPT`,`Order number: ${no}`,`Placed: ${at.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}, ${at.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}`,`Status: Awaiting payment`,""],a=S.a,m=match();
  const add=(k,v)=>{if(v!==undefined&&v!==""&&v!==null)L.push(`${k}: ${v}`)};
  add("Pot chosen",pot()?`${pot().name} (${pot().meals} meals)`:"");add("Budget",budgetVal()?money(budgetVal()):"");
- if(m&&!m.short){add("Matched pot",`${m.target.name}, ${m.target.meals} meals at ${m.size} L each`);add("Total",money(budgetVal()))}
+ if(m&&!m.short){add("Matched pot",`${m.target.name}, ${m.target.meals} meals at ${m.size} L each`);(extrasTotal()?add("Extra choices","+"+money(extrasTotal())):0),add("Total",money(grandTotal()))}
  const counts=m&&!m.short?m.counts:S.counts;
  DISHIDS.filter(id=>counts[id]>0).forEach(id=>{const s=SECT.find(x=>x.id===id),c=counts[id];L.push("",`${s.name.toUpperCase()}: ${c} meal${c>1?"s":""}${m&&!m.short?` (${c*m.size} L)`:""}`);DISHES[id].groups.forEach(g=>g.qs.filter(qShown).forEach(q=>add(q.q.replace("?",""),val(q))));if(!done(s))L.push("(No preferences saved; cook the Rocky Pot way)")});
  L.push("","MY DETAILS");[["name","Name"],["email","Email"],["phone","Phone"],["mode","Delivery method"],["addr","Address"],["access","Access"],["date","Needed by"],["notes","Notes"]].forEach(([k,l])=>add(l,a[k]));
@@ -724,13 +748,13 @@ const summary=()=>{
 const rcptData=()=>{const m=match(),ok=m&&!m.short,counts=ok?m.counts:S.counts,at=new Date(S.orderAt||Date.now());
  const items=DISHIDS.filter(id=>counts[id]>0).map(id=>{const s=SECT.find(x=>x.id===id),c=counts[id],prefs=[];DISHES[id].groups.forEach(g=>g.qs.filter(qShown).forEach(q=>{const v=val(q);if(v)prefs.push(v)}));return{name:s.name,c,l:ok?c*m.size:null,prefs}});
  const a=S.a;return{no:orderNo(),date:at.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+", "+at.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),
-  pot:ok?`${m.target.name} · ${m.target.meals} meals at ${m.size} L`:(pot()?`${pot().name} · ${pot().meals} meals`:""),items,price:ok?budgetVal():null,
+  pot:ok?`${m.target.name} · ${m.target.meals} meals at ${m.size} L`:(pot()?`${pot().name} · ${pot().meals} meals`:""),items,price:ok?grandTotal():null,extras:extrasTotal(),
   who:[a.name,a.phone,a.email].filter(Boolean),mode:a.mode||"",addr:a.mode==="Delivery to my address"?(a.addr||""):"",date2:a.date||""}};
 const rcptHTML=d=>`<div class="rc-head"><span class="rc-logo">Rocky <i>Pot</i></span><small>The Traditional</small></div>
  <p class="rc-kick">Order receipt</p><p class="rc-no">${esc(d.no)}</p><p class="rc-date">${esc(d.date)} · <b>Awaiting payment</b></p>
  ${d.pot?`<p class="rc-pot">${esc(d.pot)}</p>`:""}
  <ul class="rc-items">${d.items.map(i=>`<li><div><b>${esc(i.name)}</b>${i.prefs.length?`<small>${esc(i.prefs.join(" · "))}</small>`:""}</div><span>${i.c} × ${i.l?`<em>${i.l} L</em>`:""}</span></li>`).join("")}</ul>
- ${d.price?`<div class="rc-total"><span>Total</span><b>${money(d.price)}</b></div>`:""}
+ ${d.extras?`<div class="rc-total" style="padding:6px 0 0"><span>Extra choices</span><span>+${money(d.extras)}</span></div>`:""}${d.price?`<div class="rc-total"><span>Total</span><b>${money(d.price)}</b></div>`:""}
  <div class="rc-who">${d.who.map(esc).join("<br>")}${d.mode?`<br>${esc(d.mode)}`:""}${d.addr?`<br>${esc(d.addr)}`:""}${d.date2?`<br>Needed by ${esc(d.date2)}`:""}</div>
  <p class="rc-foot">Pay with reference <b>${esc(d.no)}</b> once we confirm.</p>`;
 function rcptCanvas(d){const W=720,P=48,c=document.createElement("canvas"),x=c.getContext("2d");const serif='"DM Serif Display", Georgia, serif',sans='Poppins, system-ui, sans-serif';
@@ -745,6 +769,7 @@ function rcptCanvas(d){const W=720,P=48,c=document.createElement("canvas"),x=c.g
  d.items.forEach(i=>{const pl=i.prefs.length?wrap(i.prefs.join(" · "),`14px ${sans}`,W-2*P-140):[];
   add(Y=>{x.fillStyle="#1b1a18";x.font=`600 18px ${sans}`;x.fillText(i.name,P,Y+20);x.textAlign="right";x.font=`26px ${serif}`;x.fillText(`${i.c} ×${i.l?"  "+i.l+" L":""}`,W-P,Y+24);x.textAlign="left";x.fillStyle="#76716b";x.font=`14px ${sans}`;pl.forEach((l,k)=>x.fillText(l,P,Y+44+k*20))},34+pl.length*20+14)});
  add(Y=>{x.strokeStyle="#e2dfdb";x.setLineDash([6,6]);x.beginPath();x.moveTo(P,Y);x.lineTo(W-P,Y);x.stroke();x.setLineDash([])},24);
+ if(d.extras)add(Y=>{x.fillStyle="#76716b";x.font=`15px ${sans}`;x.fillText("Extra choices",P,Y+20);x.textAlign="right";x.fillText("+"+money(d.extras),W-P,Y+20);x.textAlign="left"},30);
  if(d.price)add(Y=>{x.fillStyle="#1b1a18";x.font=`16px ${sans}`;x.fillText("Total",P,Y+26);x.textAlign="right";x.font=`36px ${serif}`;x.fillStyle="#c8282b";x.fillText(money(d.price),W-P,Y+30);x.textAlign="left"},56);
  const who=[...d.who,d.mode,d.addr,d.date2?"Needed by "+d.date2:""].filter(Boolean).flatMap(t=>wrap(t,`15px ${sans}`,W-2*P));
  add(Y=>{x.fillStyle="#1b1a18";x.font=`15px ${sans}`;who.forEach((l,k)=>x.fillText(l,P,Y+18+k*23))},who.length*23+22);
@@ -753,17 +778,24 @@ function rcptCanvas(d){const W=720,P=48,c=document.createElement("canvas"),x=c.g
  ops.forEach(([fn,Y])=>{x.save();fn(Y);x.restore()});return c}
 const caption=()=>{const d=rcptData(),a=S.a;return [`Rocky Pot order receipt`,`Order number: ${d.no}`,a.name?`Name: ${a.name}`:"",a.phone?`Phone: ${a.phone}`:"",d.price?`Total: ${money(d.price)}`:"","",`Please confirm order ${d.no} and send the account details for payment.`].filter((l,i,arr)=>l||arr[i-1]).join("\n")};
 const saveRc=async blob=>{const fn=`Rocky Pot ${orderNo()}.png`;try{const dl=window.claude&&await window.claude.use("downloads");if(dl){await dl.save({filename:fn,data:blob});return true}}catch(err){}try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(err){return false}};
-const sendToKitchen=()=>{try{if(/claude\.ai|claudeusercontent|^$/.test(location.hostname))return;const d=rcptData(),a=S.a;
- const body={no:d.no,pot:d.pot,budget:budgetVal()||null,total:d.price||null,items:d.items.map(i=>({name:i.name,count:i.c,litres:i.l,prefs:i.prefs})),
+let kitchenT=null,kitchenLast="";
+const kitchenItems=()=>{const m=match(),ok=m&&!m.short,counts=ok?m.counts:S.counts;return DISHIDS.filter(id=>counts[id]>0).map(id=>{const sct=SECT.find(x=>x.id===id),prefs=[];
+ DISHES[id].groups.forEach(g=>g.qs.filter(qShown).forEach(q=>{const v=val(q);if(v){const qt=String(q.q||g.g||"").trim();prefs.push(qt?(/[?:]$/.test(qt)?`${qt} ${v}`:`${qt}: ${v}`):v)}}));
+ const sel={};DISHES[id].groups.forEach(g=>g.qs.filter(qShown).forEach(q=>{const v=S.a[q.id];if(v!=null&&v!==""&&!(Array.isArray(v)&&!v.length))sel[q.id]=v}));
+ return{id,name:sct.name,count:counts[id],litres:ok?counts[id]*m.size:null,prefs,sel}})};
+const sendToKitchen=(stage="sent")=>{try{if(/claude\.ai|claudeusercontent|^$/.test(location.hostname))return;const d=rcptData(),a=S.a;
+ const body={stage,no:d.no,pot:d.pot,budget:budgetVal()||null,total:d.price||null,items:kitchenItems(),
   customer:{name:a.name||"",phone:a.phone||"",email:a.email||""},mode:a.mode||"",addr:a.mode==="Delivery to my address"?[a.addr,a.access].filter(Boolean).join(" · "):"",needed:a.date||"",notes:a.notes||"",receipt:summary(),website:""};
- fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),keepalive:true}).catch(()=>{})}catch(e){}};
+ const js=JSON.stringify(body);if(stage==="review"&&js===kitchenLast)return;kitchenLast=js;
+ fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json"},body:js,keepalive:true}).catch(()=>{})}catch(e){}};
+const reviewToKitchen=()=>{clearTimeout(kitchenT);kitchenT=setTimeout(()=>{if(SECT[S.sec].id==="send"&&!missing().length)sendToKitchen("review")},1200)};
 const waLink=()=>`https://wa.me/${VENDOR_WHATSAPP}?text=${encodeURIComponent(caption()+"\n\n(Receipt picture attached)")}`;
 let rcFile=null;const prepRc=async()=>{rcFile=null;const blob=await rcptBlob();rcFile=new File([blob],`Rocky Pot ${orderNo()}.png`,{type:"image/png"})};
 const rcptBlob=async()=>{try{await document.fonts.ready}catch(e){}return new Promise(r=>rcptCanvas(rcptData()).toBlob(r,"image/png"))};
 
 document.addEventListener("click",e=>{const a=e.target.closest("#sendRc");if(!a)return;
  const m=missing();if(m.length){e.preventDefault();$("copied").textContent=`Before sending, please add: ${m.join(", ")}.`;return}
- a.href=waLink();S.sent=S.orderNo;save();sendToKitchen();
+ a.href=waLink();S.sent=S.orderNo;save();kitchenLast="";sendToKitchen("sent");
  if(rcFile)saveRc(rcFile);
  $("copied").textContent="WhatsApp is opening with our number. Your receipt picture is saved: attach it (📎) in the chat and send.";
 });
@@ -791,7 +823,7 @@ const render=()=>{document.body.classList.toggle("nopot",!picked);document.body.
  $("nav").innerHTML=SECT.map((x,i)=>x.dish&&!(S.counts[x.id]>0)&&i!==S.sec?"":`<button type="button" data-sec="${i}" class="${i===S.sec?"on":""} ${outPot(x)?"skip":""}" ${i===S.sec?'aria-current="step"':""}>${SHORT[x.id]}</button>`).join("");
  $("kick").textContent=s.dish?(pot()?`In your ${pot().name}`:"On the menu"):"Your order";const fillV=s.id==="pot"&&S.card===1&&pot();$("title").textContent=fillV?"Fill your pot":s.name;$("sub").textContent=fillV?"":s.sub;$("sub").hidden=!!fillV;
  track.innerHTML=s.dish?dishCard(s):cs.map((c,i)=>`<div class="card" data-ci="${i}"><h2>${esc(c.q)}</h2>${c.help?`<p class="help">${esc(c.help)}</p>`:""}${body(c)}</div>`).join("");
- if(s.id==="send"){const t=summary();$("rcpt").innerHTML=rcptHTML(rcptData());$("sendRc").href=waLink();prepRc()}
+ if(s.id==="send"){const t=summary();$("rcpt").innerHTML=rcptHTML(rcptData());$("sendRc").href=waLink();prepRc();reviewToKitchen()}
  track.style.scrollBehavior="auto";track.scrollLeft=S.card*track.clientWidth;track.style.scrollBehavior="";fitTrack();
  dots();show();strip();if(SECT[S.sec].dish)stripFocus();save();
  $("nav").querySelector(".on")?.scrollIntoView({block:"nearest",inline:"center"});
@@ -837,15 +869,17 @@ const openDish=id=>{
  $("mpic").innerHTML=`${pic(s)}<small>${BRAND}, the traditional</small><h2 id="mTitle">${esc(s.name)}</h2><p>${n?`${n} in your tray`:`Choose your preferences, then add it to your ${esc(pot().name)}`}</p>`;
  $("mAdd").textContent=n?"Save changes":"Add to tray";$("mMore").hidden=!n||full;
  $("mtabs").innerHTML=d.groups.map((g,k)=>`<button type="button" data-jump="${k}" class="${k?"":"on"}">${esc(g.g)}</button>`).join("");
- const mRender=()=>{mbody.innerHTML=d.groups.map((g,k)=>`<section class="grp" id="grp${k}"><h3>${ICON[g.ic]}${esc(g.g)}</h3>${g.qs.filter(qShown).map(q=>`<div class="q"><h4>${esc(q.q)}${q.req?' <span class="req">*</span>':""}</h4>${q.help?`<p class="help">${esc(q.help)}</p>`:""}${body(q)}</div>`).join("")}</section>`).join("");};mRender();mbody._r=mRender;
+ const mRender=()=>{mbody.innerHTML=d.groups.map((g,k)=>`<section class="grp" id="grp${k}"><h3>${ICON[g.ic]}${esc(g.g)}</h3>${g.qs.filter(qShown).map(q=>`<div class="q${q.extra&&(q.paid||((S.a[q.id]||[]).filter(x=>!/^No /.test(x)).length))?" x1":""}" data-q="${q.id}"><h4>${esc(q.q)}${q.req?' <span class="req">*</span>':""}</h4>${q.help?`<p class="help">${esc(q.help)}</p>`:""}${q.extra?`<p class="help xtra">${q.xnote==="protein"?`Your first protein is included. Each extra protein is ${money(q.extra)}.`:q.xnote==="swallow"?`Swallow isn’t included in the meal. Each one you choose is ${money(q.extra)}.`:`Your first choice is included. Each extra is ${money(q.extra)}.`}</p>`:""}${body(q)}</div>`).join("")}</section>`).join("");};mRender();mbody._r=mRender;
  $("merr").textContent="";
  $("ikick").textContent=`${BRAND} · ${pot().name}`;$("iTitle").textContent=s.name;$("isub").textContent=n?`${n} in your tray. Change your choices or add another.`:`Choose your preferences, then add it to your tray.`;
- $("dpic").innerHTML="";document.body.classList.add("editing");dishPic();mbody.style.scrollBehavior="auto";mbody.scrollLeft=0;mbody.style.scrollBehavior="";slide=0;sro.disconnect();grpEls().forEach(g=>sro.observe(g));markSlide();
+ $("dpic").innerHTML="";document.body.classList.add("editing");dishPic();showXtra();mbody.style.scrollBehavior="auto";mbody.scrollLeft=0;mbody.style.scrollBehavior="";slide=0;sro.disconnect();grpEls().forEach(g=>sro.observe(g));markSlide();
  const top=$("inl").getBoundingClientRect().top+scrollY-(innerWidth<=820?260:90);scrollTo({top:Math.max(0,innerWidth<=820?0:top),behavior:"smooth"});$("mClose").focus({preventScroll:true});
 };
 const closeDish=()=>{document.body.classList.remove("editing");openId=null;render();if(SECT[S.sec].id==="pot"){const b=$("bowl");b.classList.remove("in");void b.offsetWidth;b.classList.add("in")}lastFocus&&lastFocus.focus&&lastFocus.focus()};
 {const inl=$("inl"),dlg=ov.querySelector(".dlg");inl.querySelector(".ihead").appendChild($("mClose"));inl.appendChild(dlg.querySelector(".mright"));inl.appendChild(dlg.querySelector(".mfoot"))}
 let anT=null,slide=0;
+const QBYID={};Object.values(DISHES).forEach(d=>d.groups.forEach(g=>g.qs.forEach(q=>{QBYID[q.id]=q})));
+const showXtra=()=>{const el=$("mxtra");if(!el||!openId)return;const t=extraCost(openId);el.textContent=t?`Extras +${money(t)}`:""};
 const grpEls=()=>[...mbody.querySelectorAll(".grp")];
 const fitSlide=()=>{const g=grpEls()[slide];if(g)mbody.style.height=g.offsetHeight+16+"px"};
 const markSlide=()=>{const gs=grpEls(),d=openId&&DISHES[openId];$("mtabs").querySelectorAll("button").forEach((b,k)=>b.classList.toggle("on",k===slide));$("mBack").hidden=slide===0;const nx=d&&d.groups[slide+1];$("mStep").hidden=!nx;if(nx)$("mStep").textContent=`Next: ${nx.g}`;fitSlide();const t=$("mtabs").querySelector(".on");if(t)t.scrollIntoView({block:"nearest",inline:"nearest"})};
@@ -882,8 +916,8 @@ document.addEventListener("click",async e=>{
  if(b.dataset.bud){S.a.budget=b.dataset.bud==="custom"?"custom":+b.dataset.bud;save();render();if(S.a.budget==="custom")setTimeout(()=>$("budgetAmt")?.focus(),50);return}
  if(b.dataset.copydiet){const src=S.a[b.dataset.copydiet]||[];DISHIDS.forEach(id=>S.a[id+"_diet"]=[...src]);save();b.textContent="Done: applied to every dish";return}
  if(b.dataset.jump){goSlide(+b.dataset.jump);return}
- if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;if(b.dataset.m){const cur=S.a[k]||[];S.a[k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];b.setAttribute("aria-pressed",S.a[k].includes(v))}else{S.a[k]=S.a[k]===v?undefined:v;b.parentElement.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===S.a[k]))}if(openId&&mbody._r&&DISHES[openId].groups.some(g=>g.qs.some(q=>q.when&&q.when[0]===k))){mbody._r();mbody.style.scrollBehavior="auto";const g=grpEls()[slide];if(g)mbody.scrollLeft=g.offsetLeft-mbody.offsetLeft;mbody.style.scrollBehavior="";sro.disconnect();grpEls().forEach(x=>sro.observe(x));fitSlide()}if(/_type$/.test(k)&&openId){const im=$("mpic").querySelector("img");if(im)im.src=`img/${photoOf(openId)}.webp`}
-  save();if(openId){$("merr").textContent="";dishPic();autoNext(b)}if(!openId&&!b.dataset.m&&S.a[k]&&track.contains(b))setTimeout(next,320);return}
+ if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;if(b.dataset.m){const cur=S.a[k]||[];let nx=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];if(!cur.includes(v)){nx=/^No /.test(v)?[v]:nx.filter(x=>!/^No /.test(x))}S.a[k]=nx;b.parentElement.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",nx.includes(x.dataset.v)))}else{S.a[k]=S.a[k]===v?undefined:v;b.parentElement.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===S.a[k]))}if(openId&&mbody._r&&DISHES[openId].groups.some(g=>g.qs.some(q=>q.when&&q.when[0]===k))){mbody._r();mbody.style.scrollBehavior="auto";const g=grpEls()[slide];if(g)mbody.scrollLeft=g.offsetLeft-mbody.offsetLeft;mbody.style.scrollBehavior="";sro.disconnect();grpEls().forEach(x=>sro.observe(x));fitSlide()}if(/_type$/.test(k)&&openId){const im=$("mpic").querySelector("img");if(im)im.src=`img/${photoOf(openId)}.webp`}
+  save();if(openId){$("merr").textContent="";dishPic();showXtra();const qd=QBYID[k],box=b.closest(".q");if(qd&&qd.extra&&box)box.classList.toggle("x1",!!(qd.paid||(S.a[k]||[]).filter(x=>!/^No /.test(x)).length));autoNext(b)}if(!openId&&!b.dataset.m&&S.a[k]&&track.contains(b))setTimeout(next,320);return}
  if(b.id==="saveRc"){const ok=await saveRc(await rcptBlob());$("copied").textContent=ok?"Receipt picture saved.":"Couldn’t save the picture here. Take a screenshot of the receipt instead.";return}
  if(b.id==="copy"){try{await navigator.clipboard.writeText(summary());$("copied").textContent="Copied. Paste it into a message or email to us."}catch(err){$("copied").textContent="Couldn’t copy automatically. Select the text above and copy it."}}
 });
