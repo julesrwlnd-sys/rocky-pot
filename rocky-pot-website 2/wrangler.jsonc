@@ -1,0 +1,18 @@
+{
+  // Rocky Pot website + live orders (Cloudflare Workers)
+  "name": "rocky-pot",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rocky-pot-orders",
+      "database_id": "86ed7e6b-1487-4e0f-80cb-3c7d6b798742"
+    }
+  ]
+}

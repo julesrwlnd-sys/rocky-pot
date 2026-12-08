@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Rocky Pot · Admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#e4e2df,#0f0f0e);--frame:light-dark(#f2f1ef,#1a1918);--card:light-dark(#fbfaf9,#242320);--ink:light-dark(#1b1a18,#f2efea);--mute:light-dark(#76716b,#aaa49c);--line:light-dark(#e2dfdb,#33312d);--red:#c8282b;--gold:#c99a2e;--ok:#1f8a4c;--wa:#1fa055}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;padding:clamp(0px,2.4vw,28px)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.frame{max-width:1100px;margin:auto;background:var(--frame);border-radius:clamp(0px,2.4vw,30px);min-height:calc(100dvh - 2*clamp(0px,2.4vw,28px));padding:clamp(18px,4vw,44px);box-shadow:0 30px 60px rgba(0,0,0,.08)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:22px}
+.logo{font:400 28px/1 "DM Serif Display",serif}.logo span{color:var(--red)}.logo small{display:block;font:500 12px Poppins,sans-serif;color:var(--mute);margin-top:4px;letter-spacing:.04em}
+header .pill{margin-left:auto}
+.pill{border:0;border-radius:99px;padding:10px 20px;min-height:44px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none}
+.red{background:var(--red);color:#fff;box-shadow:0 10px 22px rgba(200,40,43,.25)}
+.soft{background:var(--card);color:var(--ink)}
+.ghost{background:none;color:var(--mute);padding:8px 12px;min-height:38px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border-radius:18px;padding:14px 16px;border:0;text-align:left;cursor:pointer;color:inherit}
+.stat[aria-pressed=true]{outline:2px solid var(--ink)}
+.stat b{display:block;font:400 32px/1.1 "DM Serif Display",serif}
+.stat span{font-size:12px;color:var(--mute);font-weight:500}
+.stat.aw b{color:var(--gold)}.stat.pd b{color:var(--red)}.stat.dl b{color:var(--ok)}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.tools input{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 16px}
+.list{display:grid;gap:12px}
+.o{background:var(--card);border-radius:20px;padding:16px 18px;display:grid;gap:10px;border-left:5px solid var(--gold)}
+.o.paid{border-left-color:var(--red)}.o.delivered{border-left-color:var(--ok);opacity:.85}
+.o-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.no{font:400 22px "DM Serif Display",serif;letter-spacing:.03em}
+.st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(201,154,46,.16);color:#8a6510}
+.paid .st{background:rgba(200,40,43,.12);color:var(--red)}.delivered .st{background:rgba(31,138,76,.14);color:var(--ok)}
+.price{margin-left:auto;font:400 22px "DM Serif Display",serif}
+.who{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.who b{font-weight:600}.who a{color:inherit}
+.meta,.items{font-size:13px;color:var(--mute)}
+.items{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts .pill{min-height:40px;padding:8px 16px;font-size:13px}
+.wa{background:var(--wa);color:#fff}
+details summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:500}
+details pre{white-space:pre-wrap;font:13px/1.55 Poppins,sans-serif;background:var(--frame);border-radius:14px;padding:12px 14px;margin:8px 0 0}
+.empty{text-align:center;padding:44px 16px;color:var(--mute)}
+.empty b{display:block;font:400 26px "DM Serif Display",serif;color:var(--ink);margin-bottom:6px}
+.note{font-size:13px;color:var(--mute)}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:1.4em}
+dialog{border:0;border-radius:24px;padding:0;width:min(620px,calc(100% - 24px));background:var(--frame);color:var(--ink);box-shadow:0 40px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:22px;display:grid;gap:12px}
+.dlg h2{font:400 28px "DM Serif Display",serif;margin:0}
+.prev{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;display:grid;gap:2px}
+.prev span{color:var(--mute)}
+.banner{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:14px}
+@media(max-width:700px){
+ body{padding:0}.frame{border-radius:0;box-shadow:none;min-height:100dvh;padding:16px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ header .pill{margin-left:0;width:100%;justify-content:center}
+ .price{margin-left:0}
+}
+
+.o.new{box-shadow:0 0 0 3px var(--gold);animation:pop .5s ease}
+@keyframes pop{from{transform:scale(.98);opacity:.4}to{transform:none;opacity:1}}
+.newtag{font-size:11px;font-weight:700;background:var(--gold);color:#fff;border-radius:99px;padding:3px 9px;letter-spacing:.06em}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);font-weight:500}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(31,138,76,.5);animation:ping 2s infinite}
+.live.off i{background:var(--red);animation:none}
+@keyframes ping{70%{box-shadow:0 0 0 8px rgba(31,138,76,0)}100%{box-shadow:0 0 0 0 rgba(31,138,76,0)}}
+.hdr-r{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dish{display:grid;gap:2px}.dish small{color:var(--mute);font-size:12.5px}
+[hidden]{display:none!important}
+.login{max-width:380px;margin:12vh auto 0;background:var(--card);border-radius:24px;padding:28px;display:grid;gap:14px}
+.login h1{margin:0;font:400 34px "DM Serif Display",serif}.login h1 span{color:var(--red)}
+.login input{min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:var(--frame);padding:10px 16px}
+@media(max-width:700px){.hdr-r{margin-left:0;width:100%}.hdr-r .pill{flex:1;justify-content:center}}
+</style>
+</head>
+<body>
+<form class="login" id="login" hidden>
+ <h1>Rocky <span>Pot</span></h1>
+ <p class="note" style="margin:0">Admin · sign in to see your orders</p>
+ <label for="pw" class="note">Password</label>
+ <input type="password" id="pw" autocomplete="current-password" required>
+ <p class="err" id="lerr" aria-live="polite"></p>
+ <button type="submit" class="pill red" style="justify-content:center">Sign in</button>
+</form>
+<div class="frame" id="app" hidden>
+<header>
+ <div class="logo">Rocky <span>Pot</span><small>Orders · live</small></div>
+ <span class="live" id="live"><i></i><span id="liveTxt">Live</span></span>
+ <div class="hdr-r"><button type="button" class="pill soft" id="alerts">Turn on alerts</button><button type="button" class="pill ghost" id="logout">Sign out</button></div>
+</header>
+<div class="banner" id="banner" hidden></div>
+<div class="stats" id="stats" role="group" aria-label="Filter orders by status">
+ <button type="button" class="stat aw" data-f="awaiting" aria-pressed="false"><b id="nAw">0</b><span>Awaiting payment</span></button>
+ <button type="button" class="stat pd" data-f="paid" aria-pressed="false"><b id="nPd">0</b><span>Paid · to deliver</span></button>
+ <button type="button" class="stat dl" data-f="delivered" aria-pressed="false"><b id="nDl">0</b><span>Delivered</span></button>
+ <button type="button" class="stat" data-f="all" aria-pressed="true"><b id="nMoney">£0</b><span>Money received</span></button>
+</div>
+<div class="tools"><input type="search" id="q" placeholder="Search by order number, name or phone" aria-label="Search orders"></div>
+<div class="list" id="list" aria-live="polite"><div class="empty"><b>Loading orders…</b></div></div>
+</div>
+<script src="admin.js"></script>
+</body>
+</html>
