@@ -18,10 +18,11 @@
    PICTURE: the hero bowl photo with garnish floating round it; bowls perched on the dish cards
    COLOUR and TYPE: soft stone frame, ink text, one pepper-red accent; DM Serif Display + Poppins
    LAYOUT: header, hero (questions left, bowl right), dish strip; dish pop-up splits photo / questions */
-:root{color-scheme:light dark;--page:light-dark(#e4e2df,#0f0f0e);--frame:light-dark(#f2f1ef,#1a1918);--card:light-dark(#fbfaf9,#242320);--ink:light-dark(#1b1a18,#f2efea);--mute:light-dark(#76716b,#aaa49c);--line:light-dark(#e2dfdb,#33312d);--red:#c8282b;--glow:#c8321a;--ok:#1f8a4c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--page:light-dark(#e4e2df,#0f0f0e);--frame:light-dark(#f2f1ef,#1a1918);--card:light-dark(#fbfaf9,#242320);--ink:light-dark(#1b1a18,#f2efea);--mute:light-dark(#76716b,#aaa49c);--line:light-dark(#e2dfdb,#33312d);--red:#c8282b;--glow:#c8321a;--ok:#1f8a4c}
+
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 Poppins,system-ui,sans-serif;overflow-x:clip;padding:clamp(0px,2.4vw,28px)}
+body{margin:0;background:var(--frame);color:var(--ink);font:15px/1.6 Poppins,system-ui,sans-serif;overflow-x:clip;padding:0}
+body::before{content:"";position:fixed;z-index:0;top:0;bottom:0;left:0;height:100vh;aspect-ratio:520/600;transform:translateX(-50%);background:url("img/pot-bg.svg") no-repeat center/contain;opacity:.022;pointer-events:none}
 body.lock{overflow:hidden}
 h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -33,7 +34,7 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 <div class="frame">
 
 <style>
-.frame{max-width:1240px;margin:auto;min-height:calc(100dvh - 2*clamp(0px,2.4vw,28px));display:flex;flex-direction:column;background:var(--frame);border-radius:clamp(0px,2.4vw,30px);box-shadow:0 30px 60px rgba(0,0,0,.08);overflow:hidden}
+.frame{position:relative;z-index:1;margin:0;min-height:100dvh;display:flex;flex-direction:column;background:transparent;padding-inline:max(0px,calc((100% - 1240px)/2));overflow:hidden}
 header{display:flex;align-items:center;gap:20px;padding:20px clamp(18px,4vw,56px)}
 .logo{line-height:1;white-space:nowrap}
 .logo b{display:block;font:400 28px "DM Serif Display",serif}
@@ -496,8 +497,6 @@ body.nopot #kick,body.nopot #title,body.nopot #sub,body.nopot #dots{display:none
 body:not(.nopot) .fm-band{display:none}
 body:not(.nopot) .fm{grid-template-columns:minmax(0,1fr)}
 .fm{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:clamp(18px,4vw,44px);max-width:700px;margin:0 auto;padding:8px 0 4px}
-.frame:has(.fm){position:relative;isolation:isolate}
-.fm::before{content:"";position:absolute;z-index:-1;left:-4%;bottom:-2%;height:min(88%,820px);aspect-ratio:520/600;background:url("img/pot-bg.svg") no-repeat left bottom/contain;opacity:.035;transform:rotate(-6deg);transform-origin:left bottom;pointer-events:none}
 .fm-kick{margin:0 0 8px;font:600 12px Poppins,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--red)}
 .card .fm-title,.fm-title{margin:0 0 22px;font:400 clamp(54px,9vw,84px)/.9 "DM Serif Display",serif;text-transform:uppercase;color:var(--ink);letter-spacing:1px}
 .card .fm-title span{color:var(--red)}
@@ -515,7 +514,7 @@ body:not(.nopot) .fm{grid-template-columns:minmax(0,1fr)}
 .fm-band{display:flex;flex-direction:column;justify-content:space-around;align-items:center;gap:14px;background:linear-gradient(180deg,#e8571a,#c8282b);border-radius:999px;padding:26px 0}
 .fm-band img{width:150px;height:150px;border-radius:50%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.3));transition:transform .3s}
 .fm-band img.on{transform:scale(1.08)}
-@media(max-width:640px){.fm::before{height:62%;left:-14%;opacity:.04}.fm{grid-template-columns:minmax(0,1fr) 96px;gap:14px}.card .fm-title{font-size:48px;margin-bottom:14px}.fm-top b{font-size:15px;white-space:normal}.fm-sq{width:36px;height:36px;font-size:20px}.fm-row{padding:10px 8px 10px 10px}.fm-band{padding:18px 0}.fm-band img{width:104px;height:104px}}
+@media(max-width:640px){.fm{grid-template-columns:minmax(0,1fr) 96px;gap:14px}.card .fm-title{font-size:48px;margin-bottom:14px}.fm-top b{font-size:15px;white-space:normal}.fm-sq{width:36px;height:36px;font-size:20px}.fm-row{padding:10px 8px 10px 10px}.fm-band{padding:18px 0}.fm-band img{width:104px;height:104px}}
 </style>
 <script>
 {
@@ -542,51 +541,52 @@ const DIET=["Halal meat only","No pork","No seafood or shellfish","No crayfish",
 const dietQ=id=>({id,type:"many",diet:1,q:"Any dietary restrictions for this dish?",help:"We’ll cook it to suit.",o:DIET});
 const adjQ=id=>({id,type:"area",q:"Anything we should adjust?",help:"Tell us in your own words, e.g. no bones, extra pepper sauce on the side, softer meat for grandma."});
 
+const FISH_RICE=["Croaker","Tilapia","Titus (mackerel)","Hake","A mix"],FISH_SOUP=["Stockfish (okporoko)","Dry fish","Smoked fish","Fresh catfish","A mix"],ASSORTED=["Shaki (tripe)","Ponmo (cow skin)","Roundabout (intestine)","Liver","Kidney","Beef","A mix"];
 const DISHES={
  jollof:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"jollof_prot",type:"many",req:1,q:"Which protein?",o:["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat","No meat (vegetarian)"]},{id:"chicken_cut",type:"many",q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"chicken_fin",type:"one",q:"How should it be finished?",o:["Fried","Grilled","Peppered","In stew"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"jollof_prot",type:"many",req:1,q:"Which protein?",o:["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat","No meat (vegetarian)"]},{id:"chicken_cut",type:"many",when:["jollof_prot","Chicken"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"jollof_fish",type:"many",when:["jollof_prot","Fish"],q:"Which fish?",o:FISH_RICE},{id:"jollof_assorted",type:"many",when:["jollof_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED},{id:"chicken_fin",type:"one",when:["jollof_prot",["Chicken","Turkey","Beef","Goat meat","Fish","Assorted meat"]],q:"How should the meat be finished?",o:["Fried","Grilled","Peppered","In stew"]}]},
   {g:"Spice level",ic:"chili",qs:[{id:"jollof_heat",type:"heat",req:1,q:"How hot?"},{id:"jollof_pep",type:"one",q:"Pepper blend",o:PEPPER},{id:"jollof_side",type:"one",q:"Extra pepper sauce on the side?",o:["Yes please","No thanks"]}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"jollof_style",type:"one",q:"Jollof style",o:["Smoky party jollof (bottom-pot)","Classic home-style"]},{id:"jollof_onion",type:"one",q:"Onions",o:ONION},{id:"jollof_veg",type:"many",q:"In the rice",o:["Peas & carrots","Sweetcorn","Plain jollof"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("jollof_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("jollof_note")]}]},
  egusi:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"egusi_prot",type:"many",req:1,q:"Which proteins in the soup?",o:["Goat meat","Beef","Assorted meat (shaki, ponmo)","Chicken","Turkey","Fish","No meat"]},{id:"goat_cut",type:"one",q:"Goat meat cut",o:["Bone-in","Boneless","A mix"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"egusi_prot",type:"many",req:1,q:"Which proteins in the soup?",o:["Goat meat","Beef","Assorted meat (shaki, ponmo)","Chicken","Turkey","Fish","No meat"]},{id:"goat_cut",type:"one",when:["egusi_prot","Goat meat"],q:"Goat meat cut",o:["Bone-in","Boneless","A mix"]},{id:"egusi_fish",type:"many",when:["egusi_prot","Fish"],q:"Which fish?",o:FISH_SOUP},{id:"egusi_assorted",type:"many",when:["egusi_prot","Assorted meat (shaki, ponmo)"],q:"Which assorted meat?",o:ASSORTED}]},
   {g:"Spice level",ic:"chili",qs:[{id:"egusi_heat",type:"heat",req:1,q:"How hot?"},{id:"egusi_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"egusi_style",type:"one",q:"Lumpy or smooth?",o:["Lumpy (caked)","Smooth","No preference"]},{id:"egusi_leaf",type:"one",q:"Leaves",o:["Ugwu","Bitterleaf","Spinach","Efo tete","No leaves"]},{id:"egusi_extra",type:"many",q:"Traditional extras",o:["Stockfish","Dry fish","Ponmo","Crayfish","Periwinkle","Iru (locust beans)","Keep it simple"]},{id:"egusi_oil",type:"one",q:"Palm oil",o:["Light","Regular","Rich"]},{id:"swallow",type:"many",q:"Add a swallow?",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("egusi_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("egusi_note")]}]},
  fried:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"fried_prot",type:"many",req:1,q:"Which proteins?",o:["Turkey","Chicken","Beef","Prawns","Fish","No meat"]},{id:"turkey_fin",type:"one",q:"How should the turkey be finished?",o:["Fried","Grilled","Peppered","Smoked","In stew"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"fried_prot",type:"many",req:1,q:"Which proteins?",o:["Turkey","Chicken","Beef","Prawns","Fish","No meat"]},{id:"turkey_fin",type:"one",when:["fried_prot","Turkey"],q:"How should the turkey be finished?",o:["Fried","Grilled","Peppered","Smoked","In stew"]},{id:"fried_fish",type:"many",when:["fried_prot","Fish"],q:"Which fish?",o:FISH_RICE}]},
   {g:"Spice level",ic:"chili",qs:[{id:"fried_heat",type:"heat",req:1,q:"How hot?"},{id:"fried_pep",type:"one",q:"Pepper",o:["Fresh scotch bonnet","Dry pepper / chilli flakes","No fresh pepper"]}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"fried_mix",type:"many",q:"What goes in the rice?",o:["Mixed veg","Sweetcorn","Liver","Prawns","Green beans","Spring onions","Plain & simple"]},{id:"fried_onion",type:"one",q:"Onions",o:ONION}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("fried_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("fried_note")]}]},
  stew:{groups:[
-  {g:"Which stew",ic:"pot",qs:[{id:"stew_type",type:"pics",req:1,q:"Which stew would you like?",o:[{v:"Chicken stew",img:"stew"},{v:"Beef stew (party stew)",img:"stew_beef"},{v:"Fish stew",img:"stew_fish"},{v:"Ofada / ayamase (green pepper stew)",img:"stew_ofada"},{v:"Turkey stew"},{v:"Assorted meat stew"}]},{id:"stew_chicken",type:"many",req:1,when:["stew_type","Chicken stew"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"stew_prot",type:"many",q:"Anything extra in it?",o:["Boiled eggs","Extra chicken","Extra beef","Ponmo","Gizzard","Nothing extra"]}]},
+  {g:"Which stew",ic:"pot",qs:[{id:"stew_type",type:"pics",req:1,q:"Which stew would you like?",o:[{v:"Chicken stew",img:"stew"},{v:"Beef stew (party stew)",img:"stew_beef"},{v:"Fish stew",img:"stew_fish"},{v:"Ofada / ayamase (green pepper stew)",img:"stew_ofada"},{v:"Turkey stew"},{v:"Assorted meat stew"}]},{id:"stew_chicken",type:"many",req:1,when:["stew_type","Chicken stew"],q:"Which chicken pieces?",o:["Drumsticks","Thighs","Wings","Breast","Quarter legs","Mixed"]},{id:"stew_fish",type:"many",when:["stew_type","Fish stew"],q:"Which fish?",o:FISH_RICE},{id:"stew_assorted",type:"many",when:["stew_type","Assorted meat stew"],q:"Which assorted meat?",o:ASSORTED},{id:"stew_prot",type:"many",q:"Anything extra in it?",o:["Boiled eggs","Extra chicken","Extra beef","Ponmo","Gizzard","Nothing extra"]}]},
   {g:"Spice level",ic:"chili",qs:[{id:"stew_heat",type:"heat",req:1,q:"How hot?"},{id:"stew_base",type:"one",q:"Pepper or tomato?",o:["More pepper (tatashe & rodo)","More tomato","Balanced, the traditional way"]}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"stew_oil",type:"one",q:"Oil",o:["Light","Regular","Rich"]},{id:"stew_onion",type:"one",q:"Onions",o:ONION}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("stew_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("stew_note")]}]},
  pepper:{groups:[
-  {g:"Which pepper soup",ic:"pot",qs:[{id:"pepper_type",type:"pics",req:1,q:"Which pepper soup would you like?",o:[{v:"Goat meat pepper soup",img:"pepper_goat"},{v:"Chicken pepper soup",img:"pepper_chicken"},{v:"Assorted meat pepper soup",img:"pepper_assorted"},{v:"Catfish pepper soup (point & kill)",img:"pepper_catfish"}]},{id:"pepper_prot",type:"many",q:"Anything extra in it?",o:["Extra goat meat","Extra chicken","Cow tail","Assorted (offal)","Nothing extra"]}]},
+  {g:"Which pepper soup",ic:"pot",qs:[{id:"pepper_type",type:"pics",req:1,q:"Which pepper soup would you like?",o:[{v:"Goat meat pepper soup",img:"pepper_goat"},{v:"Chicken pepper soup",img:"pepper_chicken"},{v:"Assorted meat pepper soup",img:"pepper_assorted"},{v:"Catfish pepper soup (point & kill)",img:"pepper_catfish"}]},{id:"pepper_assorted",type:"many",when:["pepper_type","Assorted meat pepper soup"],q:"Which assorted meat?",o:ASSORTED},{id:"pepper_prot",type:"many",q:"Anything extra in it?",o:["Extra goat meat","Extra chicken","Cow tail","Assorted (offal)","Nothing extra"]}]},
   {g:"Spice level",ic:"chili",qs:[{id:"pepper_heat",type:"heat",req:1,q:"How hot?"},{id:"pepper_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"pepper_herb",type:"many",q:"Herbs",o:["Scent leaf (efirin)","Utazi","Uziza","Keep it simple"]},{id:"pepper_broth",type:"one",q:"Broth",o:["Light & clear","Rich & peppery"]},{id:"pepper_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Boiled yam","Plantain","White rice","On its own"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("pepper_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("pepper_note")]}]},
  banga:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"banga_prot",type:"many",req:1,q:"What goes in the soup?",o:["Catfish","Dry fish","Chicken","Beef","Assorted meat","Periwinkle","No meat"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"banga_prot",type:"many",req:1,q:"What goes in the soup?",o:["Catfish","Dry fish","Chicken","Beef","Assorted meat","Periwinkle","No meat"]},{id:"banga_assorted",type:"many",when:["banga_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED}]},
   {g:"Spice level",ic:"chili",qs:[{id:"banga_heat",type:"heat",req:1,q:"How hot?"},{id:"banga_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"banga_herb",type:"many",q:"Traditional spices",o:["Banga spice (beletete)","Oburunbebe stick","Scent leaf","Keep it simple"]},{id:"banga_thick",type:"one",q:"Thickness",o:["Light","Regular","Thick"]},{id:"banga_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Starch","Eba","Pounded yam","White rice","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("banga_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("banga_note")]}]},
  ogbono:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"ogbono_prot",type:"many",req:1,q:"What goes in the soup?",o:["Assorted meat (shaki, ponmo)","Beef","Goat meat","Chicken","Stockfish & dry fish","No meat"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"ogbono_prot",type:"many",req:1,q:"What goes in the soup?",o:["Assorted meat (shaki, ponmo)","Beef","Goat meat","Chicken","Stockfish & dry fish","No meat"]},{id:"ogbono_assorted",type:"many",when:["ogbono_prot","Assorted meat (shaki, ponmo)"],q:"Which assorted meat?",o:ASSORTED}]},
   {g:"Spice level",ic:"chili",qs:[{id:"ogbono_heat",type:"heat",req:1,q:"How hot?"},{id:"ogbono_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"ogbono_leaf",type:"one",q:"Leaves",o:["Ugwu","Bitterleaf","Spinach","No leaves"]},{id:"ogbono_extra",type:"many",q:"Extras",o:["Crayfish","Okra mixed in","Iru (locust beans)","Keep it simple"]},{id:"ogbono_oil",type:"one",q:"Palm oil",o:["Light","Regular","Rich"]},{id:"ogbono_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","White rice","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("ogbono_diet")]},
   {g:"Adjustments",ic:"note",qs:[adjQ("ogbono_note")]}]},
  okro:{groups:[
-  {g:"Protein",ic:"meat",qs:[{id:"okro_prot",type:"many",req:1,q:"What goes in the soup?",o:["Chicken","Goat meat","Beef","Assorted meat","Fish","Prawns","No meat"]}]},
+  {g:"Protein",ic:"meat",qs:[{id:"okro_prot",type:"many",req:1,q:"What goes in the soup?",o:["Chicken","Goat meat","Beef","Assorted meat","Fish","Prawns","No meat"]},{id:"okro_fish",type:"many",when:["okro_prot","Fish"],q:"Which fish?",o:FISH_SOUP},{id:"okro_assorted",type:"many",when:["okro_prot","Assorted meat"],q:"Which assorted meat?",o:ASSORTED}]},
   {g:"Spice level",ic:"chili",qs:[{id:"okro_heat",type:"heat",req:1,q:"How hot?"},{id:"okro_pep",type:"one",q:"Pepper blend",o:PEPPER}]},
   {g:"Ingredients",ic:"leaf",qs:[{id:"okro_cut",type:"one",q:"Okra texture",o:["Chunky","Finely chopped","Blended"]},{id:"okro_leaf",type:"one",q:"Leaves",o:["Ugwu","Spinach","No leaves"]},{id:"okro_extra",type:"many",q:"Extras",o:["Crayfish","Periwinkle","Stockfish","Keep it simple"]},{id:"okro_with",type:"many",q:"Serve it with",help:"Priced on confirmation.",o:["Pounded yam","Eba","Amala","Semo","Fufu","White rice","No swallow"]}]},
   {g:"Dietary",ic:"shield",qs:[dietQ("okro_diet")]},
@@ -657,7 +657,7 @@ const done=s=>s.dish&&S.dish[s.id]==="yes";
 const DI=SECT.map((s,i)=>s.dish?i:-1).filter(i=>i>=0);
 const VARIMG={stew:{"Chicken stew":"stew","Beef stew (party stew)":"stew_beef","Fish stew":"stew_fish","Ofada / ayamase (green pepper stew)":"stew_ofada"},pepper:{"Goat meat pepper soup":"pepper_goat","Chicken pepper soup":"pepper_chicken","Assorted meat pepper soup":"pepper_assorted","Catfish pepper soup (point & kill)":"pepper_catfish"}};
 const photoOf=id=>(VARIMG[id]&&VARIMG[id][S.a[id+"_type"]])||PHOTO[id];
-const qShown=q=>!q.when||S.a[q.when[0]]===q.when[1];
+const qShown=q=>{if(!q.when)return true;const v=S.a[q.when[0]],w=[].concat(q.when[1]);return Array.isArray(v)?w.some(x=>v.includes(x)):w.includes(v)};
 const reqOK=id=>DISHES[id].groups.every(g=>g.qs.every(q=>!q.req||!qShown(q)||(Array.isArray(S.a[q.id])?S.a[q.id].length:S.a[q.id])));
 const pic=(s,lazy)=>PHOTO[s.id]?`<img src="img/${photoOf(s.id)}.webp" alt="${esc(s.name)}" ${lazy?'loading="lazy"':""} width="640" height="640">`:COOLER;
 const val=c=>{const v=S.a[c.id];return Array.isArray(v)?v.join(", "):(v||"")};
@@ -852,9 +852,9 @@ const markSlide=()=>{const gs=grpEls(),d=openId&&DISHES[openId];$("mtabs").query
 const goSlide=k=>{const gs=grpEls();k=Math.max(0,Math.min(gs.length-1,k));slide=k;mbody.scrollTo({left:gs[k].offsetLeft-mbody.offsetLeft});markSlide()};
 const sro=new ResizeObserver(()=>fitSlide());
 const autoNext=b=>{clearTimeout(anT);const g=b.closest(".grp");if(!g||!openId)return;const k=+g.id.replace("grp",""),grp=DISHES[openId].groups[k],nx=$("grp"+(k+1));if(!grp||!nx)return;
- const qs=grp.qs.filter(qShown),req=qs.filter(q=>q.req);if(req.length?!req.every(q=>{const v=S.a[q.id];return Array.isArray(v)?v.length:v!=null&&v!==""}):!!b.dataset.m)return;
- if(req.length&&!req.some(q=>q.id===b.dataset.k))return;
- anT=setTimeout(()=>{if(!openId||!nx.isConnected||slide!==k)return;goSlide(k+1)},b.dataset.m?1100:400)};
+ const qs=grp.qs.filter(qShown),has=q=>{const v=S.a[q.id];return Array.isArray(v)?v.length>0:v!=null&&v!==""};if(!qs.length||!qs.every(has))return;
+ const multi=qs.some(q=>q.type==="many");
+ anT=setTimeout(()=>{if(!openId||!nx.isConnected||slide!==k)return;goSlide(k+1)},multi?1500:500)};
 const dishPic=()=>{if(!openId)return;const src=`img/${photoOf(openId)}.webp`,cur=$("dpic").querySelector("img");if(cur&&cur.getAttribute("src")===src)return;$("dpic").innerHTML=`<img src="${src}" alt="" width="480" height="480">`};
 $("mClose").addEventListener("click",closeDish);
 ov.addEventListener("click",e=>{if(e.target===ov)closeDish()});
@@ -882,7 +882,7 @@ document.addEventListener("click",async e=>{
  if(b.dataset.bud){S.a.budget=b.dataset.bud==="custom"?"custom":+b.dataset.bud;save();render();if(S.a.budget==="custom")setTimeout(()=>$("budgetAmt")?.focus(),50);return}
  if(b.dataset.copydiet){const src=S.a[b.dataset.copydiet]||[];DISHIDS.forEach(id=>S.a[id+"_diet"]=[...src]);save();b.textContent="Done: applied to every dish";return}
  if(b.dataset.jump){goSlide(+b.dataset.jump);return}
- if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;if(b.dataset.m){const cur=S.a[k]||[];S.a[k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];b.setAttribute("aria-pressed",S.a[k].includes(v))}else{S.a[k]=S.a[k]===v?undefined:v;b.parentElement.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===S.a[k]))}if(/_type$/.test(k)&&openId&&mbody._r){mbody._r();mbody.style.scrollBehavior="auto";const g=grpEls()[slide];if(g)mbody.scrollLeft=g.offsetLeft-mbody.offsetLeft;mbody.style.scrollBehavior="";sro.disconnect();grpEls().forEach(x=>sro.observe(x));fitSlide()}if(/_type$/.test(k)&&openId){const im=$("mpic").querySelector("img");if(im)im.src=`img/${photoOf(openId)}.webp`}
+ if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;if(b.dataset.m){const cur=S.a[k]||[];S.a[k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];b.setAttribute("aria-pressed",S.a[k].includes(v))}else{S.a[k]=S.a[k]===v?undefined:v;b.parentElement.querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===S.a[k]))}if(openId&&mbody._r&&DISHES[openId].groups.some(g=>g.qs.some(q=>q.when&&q.when[0]===k))){mbody._r();mbody.style.scrollBehavior="auto";const g=grpEls()[slide];if(g)mbody.scrollLeft=g.offsetLeft-mbody.offsetLeft;mbody.style.scrollBehavior="";sro.disconnect();grpEls().forEach(x=>sro.observe(x));fitSlide()}if(/_type$/.test(k)&&openId){const im=$("mpic").querySelector("img");if(im)im.src=`img/${photoOf(openId)}.webp`}
   save();if(openId){$("merr").textContent="";dishPic();autoNext(b)}if(!openId&&!b.dataset.m&&S.a[k]&&track.contains(b))setTimeout(next,320);return}
  if(b.id==="saveRc"){const ok=await saveRc(await rcptBlob());$("copied").textContent=ok?"Receipt picture saved.":"Couldn’t save the picture here. Take a screenshot of the receipt instead.";return}
  if(b.id==="copy"){try{await navigator.clipboard.writeText(summary());$("copied").textContent="Copied. Paste it into a message or email to us."}catch(err){$("copied").textContent="Couldn’t copy automatically. Select the text above and copy it."}}
